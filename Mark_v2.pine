@@ -16,7 +16,7 @@ TF_SEC_D = timeframe.in_seconds("D")
 TF_SEC_W = timeframe.in_seconds("W")
 TF_SEC_M = timeframe.in_seconds("M")
 
-// [FM step 2] Helper timeframe: 7H ('420', dari pasangan 15m-7H) ditangani di sini, selebihnya oleh library
+// Helper timeframe: 7H ('420', dari pasangan 15m-7H) ditangani di sini, selebihnya oleh library
 const string TF_7H = '420'
 const int TF_7H_SEC = 25200
 f_htf_seconds(string tf) =>
@@ -25,7 +25,7 @@ f_htf_label(string tf, bool src) =>
     tf == TF_7H ? '7H' : QTU.htfSourceLabel(tf, src)
 
 //==============================================================================
-// Grup (step 26: urutan menu = Timeframes, FM, SD, penanda waktu, panel, SMT, SMT-Fill / Sequence, range, status bar, performa)
+// Grup menu
 //==============================================================================
 gGen = "GENERAL"
 gProf = "SETUP PROFILE"
@@ -43,19 +43,19 @@ gPerf = "PERFORMANCE"
 // Input
 //==============================================================================
 
-// [Mark II bg] Menu mengikuti sistem Po3: grup per fitur (huruf kapital), dan warna / gaya / lebar tiap fitur berada di grupnya sendiri (bukan lagi satu grup Color Customize).
+// Menu mengikuti sistem Po3: grup per fitur (huruf kapital), dan warna / gaya / lebar tiap fitur berada di grupnya sendiri (bukan lagi satu grup Color Customize).
 // GENERAL
 global_mono_font = input.bool(true, 'Monospaced Font', group = gGen)
 global_text_color = input.color(#636363, 'Global Text Color', inline='gtxt', group = gGen)
 
 // SETUP PROFILE
-htf1_fractal_input = input.string('MD', 'HTF1 Fractal', options = ['Automatic', 'FM', 'MD', 'Custom'], group = gProf, tooltip = 'FM pairing for HTF1 (the CISD model runs on HTF1, also when the HTF1 pane is hidden). Pairs from the materials only (step 54, Gareth / Mang Bob): W <- D swing, D <- 4H swing, 4H / 7H <- 1H / 30m swing, 1H <- 15m swing (PO3 slide), 1H / 30m executed on 5m / 3m.\n\nAutomatic: 3m→30m, 5m→1H, 15m→1H, 30m→4H, 1H→4H, 4H→D, D→W (other chart timeframes: no model, use Custom).\nFM (Mark II system pairing): 1m→15m, 3m→15m, 5m→1H, 15m→4H, 30m→4H, 1H→7H, D→W, M→3M (other chart timeframes: no model).\nMD: 1m→15m, 3m→30m, 5m→1H, 15m→4H, 30m→4H, 1H→D, 4H→W, D→M (other chart timeframes: no model).\nCustom: HTF1 TF Source.\nA fixed pair needs a chart timeframe below its HTF, otherwise HTF1 is off.')
+htf1_fractal_input = input.string('MD', 'HTF1 Fractal', options = ['Automatic', 'FM', 'MD', 'Custom'], group = gProf, tooltip = 'FM pairing for HTF1 (the CISD model runs on HTF1, also when the HTF1 pane is hidden). Pairs from the materials only (Gareth / Mang Bob): W <- D swing, D <- 4H swing, 4H / 7H <- 1H / 30m swing, 1H <- 15m swing (PO3 slide), 1H / 30m executed on 5m / 3m.\n\nAutomatic: 3m→30m, 5m→1H, 15m→1H, 30m→4H, 1H→4H, 4H→D, D→W (other chart timeframes: no model, use Custom).\nFM (system pairing): 1m→15m, 3m→15m, 5m→1H, 15m→4H, 30m→4H, 1H→7H, D→W, M→3M (other chart timeframes: no model).\nMD: 1m→15m, 3m→30m, 5m→1H, 15m→4H, 30m→4H, 1H→D, 4H→W, D→M (other chart timeframes: no model).\nCustom: HTF1 TF Source.\nA fixed pair needs a chart timeframe below its HTF, otherwise HTF1 is off.')
 htf_sweeps_tf_1_custom_tf = input.string('1h', 'TF Source', options = ['3m', '5m', '15m', '30m', '90m', '1h', '2h', '3h', '4h', '6h', '12h', 'D', '3D', 'W', 'M', '3M', '6M', '12M'], group = gProf, active = htf1_fractal_input == 'Custom')
 htf_sweeps_tf_1_show = input.bool(true, 'Show HTF1 Pane', inline = 'TF1_pane', group = gProf)
 htf_sweeps_tf_1_number = input.int(4, 'Candles', minval = 1, maxval = 60, inline = 'TF1_pane', group = gProf, active = htf_sweeps_tf_1_show)
 htf_sweeps_tf_2_show = input.bool(true, 'Show HTF2 Pane', inline = 'TF2_pane', group = gProf)
 htf_sweeps_tf_2_number = input.int(4, 'Candles', minval = 1, maxval = 60, inline = 'TF2_pane', group = gProf, active = htf_sweeps_tf_2_show)
-htf_sweeps_tf_2_custom_tf = input.string('6h', 'HTF2 Timeframe', options = ['Sync HTF1', '5m', '15m', '30m', '1h', '90m', '2h', '3h', '4h', '6h', '7h', '12h', 'D', '3D', 'W', 'M', '3M', '6M', '12M'], group = gProf, active = htf_sweeps_tf_2_show, tooltip = 'Mark III b. Sync HTF1 (persis Po3, Mark III n): 15m→1H, 30m→4H, 1H→4H, 90m→6H, 4H→D, 7H→D, D→W, W→M, M→W (seperti Po3 di chart D), 3M→12M; mengikuti pairing HTF1 (Automatic / FM / MD / Custom). Tanpa model HTF1: 7H. Fixed timeframe for HTF2 (does not follow the chart timeframe). The HTF2 pane is hidden when the chart timeframe is not below it. It is shown whatever HTF1 is. 7H only: the New York open time under the pane candles (18:00, 01:00, 08:00; none on the short 15:00 candle).')
+htf_sweeps_tf_2_custom_tf = input.string('6h', 'HTF2 Timeframe', options = ['Sync HTF1', '5m', '15m', '30m', '1h', '90m', '2h', '3h', '4h', '6h', '7h', '12h', 'D', '3D', 'W', 'M', '3M', '6M', '12M'], group = gProf, active = htf_sweeps_tf_2_show, tooltip = 'Sync HTF1 (persis Po3): 15m→1H, 30m→4H, 1H→4H, 90m→6H, 4H→D, 7H→D, D→W, W→M, M→W (seperti Po3 di chart D), 3M→12M; mengikuti pairing HTF1 (Automatic / FM / MD / Custom). Tanpa model HTF1: 7H. Fixed timeframe for HTF2 (does not follow the chart timeframe). The HTF2 pane is hidden when the chart timeframe is not below it. It is shown whatever HTF1 is. 7H only: the New York open time under the pane candles (18:00, 01:00, 08:00; none on the short 15:00 candle).')
 
 // HTF CANDLES
 htf_sweeps_offset = input.int(18, 'Distance from Candles      ', group = gCand, minval = 1)
@@ -71,12 +71,12 @@ htf_label_show = input.bool(true, 'HTF Label', inline = 'htflbl', group = gCand)
 htf_timer_show = input.bool(true, 'Remaining Time', inline = 'htflbl', group = gCand)
 htf_timer_color = input.color(#b8b8b8, '', inline = 'htflbl', group = gCand)
 ho_color = input.color(color.new(#9598A1, 0), '', inline = 'HO', group = gCand)
-ho_show = input.bool(true, 'HTF Open', tooltip = 'Horizontal line at the open of the running HTF1 candle, from its first bar on the chart to that candle in the HTF1 pane (to the last bar + 1 when the pane is hidden). Step 45 (restored). Mark III e: the colour and Width also apply to Open Lines.', inline = 'HO', group = gCand)
+ho_show = input.bool(true, 'HTF Open', tooltip = 'Horizontal line at the open of the running HTF1 candle, from its first bar on the chart to that candle in the HTF1 pane (to the last bar + 1 when the pane is hidden). the colour and Width also apply to Open Lines.', inline = 'HO', group = gCand)
 ho_style_input = input.string('Solid', '', options = ['Solid', 'Dashed', 'Dotted'], inline = 'HO', group = gCand)
 ho_width = input.int(1, 'Width', options = [1, 2, 3], inline = 'HO', group = gCand)
 vl_color = input.color(color.new(#000000, 71), '', inline = 'VL', group = gCand)
-vl_mode = input.string('Off', 'Vertical Lines', options = ['Line + Time', 'Time only', 'Line only', 'Off'], tooltip = 'Mark III o. Open of the last HTF1 candles (running day + the last line of the previous day). Line + Time: vertical line from the lowest low to the highest high of those candles, open time above (HH:mm New York; weekday for Daily and higher), ▾ = C2 open of the setups in a Display Cap slot. Time only: no full line, only the time / ▾ label with a short tick from the high to the label. Line only: lines without text. Off.', inline = 'VL', group = gCand)
-bool vl_show = vl_mode != 'Off'  // [Mark III o]
+vl_mode = input.string('Off', 'Vertical Lines', options = ['Line + Time', 'Time only', 'Line only', 'Off'], tooltip = 'Open of the last HTF1 candles (running day + the last line of the previous day). Line + Time: vertical line from the lowest low to the highest high of those candles, open time above (HH:mm New York; weekday for Daily and higher), ▾ = C2 open of the setups in a Display Cap slot. Time only: no full line, only the time / ▾ label with a short tick from the high to the label. Line only: lines without text. Off.', inline = 'VL', group = gCand)
+bool vl_show = vl_mode != 'Off'
 bool vl_line_on = vl_mode == 'Line + Time' or vl_mode == 'Line only'
 bool vl_time_on = vl_mode == 'Line + Time' or vl_mode == 'Time only'
 vl_count = input.int(6, 'Count', minval = 1, maxval = 50, inline = 'VL', group = gCand)
@@ -85,58 +85,58 @@ vl_txt_color = input.color(#000000, 'Text', inline = 'VLT', group = gCand)
 htf_bull_fvg_color = input.color(color.new(#ff9800, 91), '', inline = 'htffvg', group = gCand)
 htf_bear_fvg_color = input.color(color.new(#ff9800, 91), '', inline = 'htffvg', group = gCand)
 htf_fvg_show = input.bool(true, 'Pane FVG', tooltip = 'FVG on the HTF1 / HTF2 pane candles (GG rules). Bullish: low of the 3rd candle above the high of the 1st; bearish: high of the 3rd below the low of the 1st. Only once the 3rd candle has closed (no repaint), consecutive candles only (no gap over a session break). Box over the three candles (left edge of the 1st to right edge of the 3rd), between the 1st and 3rd candle, behind the candles. Pane only.', inline = 'htffvg', group = gCand)
-xeq_show = input.bool(true, 'Expansion EQ (HTF1 Pane)', inline = 'XEQ', group = gCand, tooltip = 'Mark II z. EQ (high + low) / 2 of the newest expansion candle in the HTF1 pane: body at least half of its range and a close beyond the previous candle (bullish: above its high, bearish: below its low). Same look as Previous EQ (its colour, style, width): from its wick to the end of the next candle + 2 bars, no label. Removed once a later closed candle closes beyond it (continuation failed: Mang Bob / Gareth 50% rule). Not drawn when it is the previous candle (Previous EQ already shows it).')
-pane_sep_in = input.string('Off', 'Pane Separator', options = ['Solid', 'Dashed', 'Dotted', 'Off'], group = gCand, tooltip = 'Mark IV u. Vertical line between the HTF1 and HTF2 panes, in the Global Text Color.')
+xeq_show = input.bool(true, 'Expansion EQ (HTF1 Pane)', inline = 'XEQ', group = gCand, tooltip = 'EQ (high + low) / 2 of the newest expansion candle in the HTF1 pane: body at least half of its range and a close beyond the previous candle (bullish: above its high, bearish: below its low). Same look as Previous EQ (its colour, style, width): from its wick to the end of the next candle + 2 bars, no label. Removed once a later closed candle closes beyond it (continuation failed: Mang Bob / Gareth 50% rule). Not drawn when it is the previous candle (Previous EQ already shows it).')
+pane_sep_in = input.string('Off', 'Pane Separator', options = ['Solid', 'Dashed', 'Dotted', 'Off'], group = gCand, tooltip = 'Vertical line between the HTF1 and HTF2 panes, in the Global Text Color.')
 
 // SETUP CUSTOMISATION (HTF 1)
 cisd_display_cap = input.int(1, 'Display Cap', minval = 1, maxval = 50, group = gSetup, tooltip = 'How many of the newest setups whose C2 has closed with a CISD keep their line (newest C2 first, both directions). 1 = a new setup removes every older CISD. A setup that turned void / xC2 still uses its slot and draws nothing, so older lines do not come back. A CISD still forming inside C2 is drawn on top and does not count.')
-fm_lbl_where = input.string('Both', 'C-Labels', options = ['Chart', 'Pane', 'Both', 'Off'], group = gSetup, tooltip = 'Where the C1-C4 labels go: Chart = on the chart, Pane = on the HTF1 pane candles (when the HTF1 pane is shown), Both, Off. Step 49. Labels on the wick of each candle of the setups whose CISD uses a Display Cap slot: C1 at the swept high / low, C2 at the C2 extreme, C3 / C4 on the edge of their T-Spot (bottom = bullish, top = bearish, one bar right of its left side; chart only), otherwise at the high (bearish) or low (bullish) of that candle. They stay when the setup turns invalid, until a newer setup takes the slot. Invalid colour: C2 + C3 on xC2 (C3 beyond the C2 extreme), C3 when C3 closed back beyond the swept C1 level, C4 on xC4 (C4 beyond the C3 extreme).')
+fm_lbl_where = input.string('Both', 'C-Labels', options = ['Chart', 'Pane', 'Both', 'Off'], group = gSetup, tooltip = 'Where the C1-C4 labels go: Chart = on the chart, Pane = on the HTF1 pane candles (when the HTF1 pane is shown), Both, Off. Labels on the wick of each candle of the setups whose CISD uses a Display Cap slot: C1 at the swept high / low, C2 at the C2 extreme, C3 / C4 on the edge of their T-Spot (bottom = bullish, top = bearish, one bar right of its left side; chart only), otherwise at the high (bearish) or low (bullish) of that candle. They stay when the setup turns invalid, until a newer setup takes the slot. Invalid colour: C2 + C3 on xC2 (C3 beyond the C2 extreme), C3 when C3 closed back beyond the swept C1 level, C4 on xC4 (C4 beyond the C3 extreme).')
 fm_lbl_size_input = input.string('Tiny', 'Size', options = ['Tiny', 'Small', 'Normal'], inline = 'CLBL2', group = gSetup)
 fm_lbl_valid = input.color(#000000, 'Valid', inline = 'CLBL2', group = gSetup)
 fm_lbl_invalid = input.color(#F23645, 'Invalid', inline = 'CLBL2', group = gSetup)
 htf_sweep_color = input.color(#000000, '', inline = 'sweep', group = gSetup)
-fm_sweep_where = input.string('Both', 'Sweep Line', options = ['Chart', 'Pane', 'Both', 'Off'], tooltip = 'Step 58 (Chart Sweep Line + Pane Sweep in one). Chart: the swept C1 level of the FM setups (those holding a Display Cap slot, plus a live C2), from the C1 high / low to the C3 open (to the running bar while C2 runs). Pane (step 69): HTF1 and HTF2 alike, the newest sweep of the pane candles (a candle takes the high / low of the previous one and closes back inside; gone once a later candle closes beyond it), from the swept wick to the running candle + 2 bars, label = pane timeframe. Both = chart + panes. The last closed candle high / low in the panes has its own toggle in Key Levels.', inline = 'sweep', group = gSetup)
-h2_sweep_where = input.string('Both', 'HTF2 Sweep', options = ['Chart', 'Pane', 'Both', 'Off'], group = gSetup, tooltip = 'Mark III w. The newest HTF2 sweep (a HTF2 candle takes the high / low of the previous one and closes back inside; gone once a later HTF2 candle closes beyond it). Pane: in the HTF2 pane, from the swept wick (as before, no longer tied to Sweep Line). Chart: solid line from the chart bar of that high / low to the open of the candle after the sweeping candle (like the HTF1 sweep line: C1 -> C3 open; to the running bar while the sweeping candle runs), label = HTF2 timeframe at the start of the line (above a high, below a low), like swept Session Levels. Needs the HTF2 pane.')
+fm_sweep_where = input.string('Both', 'Sweep Line', options = ['Chart', 'Pane', 'Both', 'Off'], tooltip = 'Chart: the swept C1 level of the FM setups (those holding a Display Cap slot, plus a live C2), from the C1 high / low to the C3 open (to the running bar while C2 runs). Pane: HTF1 and HTF2 alike, the newest sweep of the pane candles (a candle takes the high / low of the previous one and closes back inside; gone once a later candle closes beyond it), from the swept wick to the running candle + 2 bars, label = pane timeframe. Both = chart + panes. The last closed candle high / low in the panes has its own toggle in Key Levels.', inline = 'sweep', group = gSetup)
+h2_sweep_where = input.string('Both', 'HTF2 Sweep', options = ['Chart', 'Pane', 'Both', 'Off'], group = gSetup, tooltip = 'The newest HTF2 sweep (a HTF2 candle takes the high / low of the previous one and closes back inside; gone once a later HTF2 candle closes beyond it). Pane: in the HTF2 pane, from the swept wick (as before, no longer tied to Sweep Line). Chart: solid line from the chart bar of that high / low to the open of the candle after the sweeping candle (like the HTF1 sweep line: C1 -> C3 open; to the running bar while the sweeping candle runs), label = HTF2 timeframe at the start of the line (above a high, below a low), like swept Session Levels. Needs the HTF2 pane.')
 cisd_bull_clr = input.color(color.new(#2962ff, 0), '', inline = 'CISD', group = gSetup)
 cisd_bear_clr = input.color(color.new(#cd0030, 0), '', inline = 'CISD', group = gSetup)
 cisd_show = input.bool(true, 'Enable CISD', tooltip = 'FM rules on the HTF1 timeframe (also when the HTF1 pane is hidden). Level = open of the opposing candle run traced back from the C2 extreme; triggers on a body close through it in C2 (once the sweep is back inside) or in C3; no trigger by the C3 close = dropped. Until C3 closes: C3 closing back beyond the swept C1 level, or a C3 wick beyond the C2 extreme (protected swing), voids the setup and hides its CISD.', inline = 'CISD', group = gSetup)
 cisd_line_width = input.int(1, 'CISD Line Width', minval = 1, maxval = 5, inline = 'CISD', group = gSetup)
 fm_eq_color = input.color(color.new(#000000, 0), '', inline = 'PEQ', group = gSetup)
-fm_eq_show = input.bool(true, 'Previous EQ', tooltip = 'EQ of the previous candle, for the valid setups that use a Display Cap slot with a triggered CISD: C2 EQ across C3, C3 mid across C4. C2 EQ (step 51): sweep wick bigger than the body -> middle of the sweep wick (low to the lower body edge for bullish, high to the upper body edge for bearish), otherwise (high + low) / 2. C3 and the running-candle EQ always use (high + low) / 2. The HTF2 pane also shows the C2 EQ across the running C3 of its newest swing (Draw On Both / HTF Pane). On the running candle the line already reaches its end (the next vertical line). On xC4 (C4 beyond the C3 extreme) the C3 mid stops at that bar in the Invalid C-Label colour. None for void / xC2 setups. The mid of the previous HTF1 candle is also drawn across the running HTF1 candle, with or without a setup. HTF1 pane: from the wick of the previous candle to the end of the candle + 2 bars.', inline = 'PEQ', group = gSetup)
-string fm_eq_style_input = 'Dotted'  // [Mark III e] fixed
-int fm_eq_width = 1  // [Mark III e] fixed
-string fm_eq_where = 'Both'  // [Mark IV t] Previous EQ selalu di chart dan panel
+fm_eq_show = input.bool(true, 'Previous EQ', tooltip = 'EQ of the previous candle, for the valid setups that use a Display Cap slot with a triggered CISD: C2 EQ across C3, C3 mid across C4. C2 EQ: sweep wick bigger than the body -> middle of the sweep wick (low to the lower body edge for bullish, high to the upper body edge for bearish), otherwise (high + low) / 2. C3 and the running-candle EQ always use (high + low) / 2. The HTF2 pane also shows the C2 EQ across the running C3 of its newest swing (Draw On Both / HTF Pane). On the running candle the line already reaches its end (the next vertical line). On xC4 (C4 beyond the C3 extreme) the C3 mid stops at that bar in the Invalid C-Label colour. None for void / xC2 setups. The mid of the previous HTF1 candle is also drawn across the running HTF1 candle, with or without a setup. HTF1 pane: from the wick of the previous candle to the end of the candle + 2 bars.', inline = 'PEQ', group = gSetup)
+string fm_eq_style_input = 'Dotted'  // fixed
+int fm_eq_width = 1  // fixed
+string fm_eq_where = 'Both'  // Previous EQ selalu di chart dan panel
 fm_ez_bull = input.color(color.new(#4caf50, 90), 'Bullish', inline = 'EZ', group = gSetup)
 fm_ez_bear = input.color(color.new(#000000, 96), 'Bearish', inline = 'EZ', group = gSetup)
-fm_ez_show = input.bool(true, 'Entry Zone (T-Spot)', tooltip = 'FM T-Spot for C3 and C4 of the valid setups that use a Display Cap slot (none for void / xC2). EQ zone = candle open <-> EQ (C3: the C2 EQ, step 51 = middle of the sweep wick when the wick is bigger than the body, else the full C2 range; C4: the full C3 range); valid only when the EQ is below the open (bullish) / above it (bearish). CISD zone = CISD level <-> CISD 50% (mid of the bodies from the CISD candle to the C2 extreme). Overlap -> from the open to the far edge of the overlap, else the EQ zone. Grows with the running candle, stops at its end; the C4 box is removed on xC4.', inline = 'EZ', group = gSetup)
+fm_ez_show = input.bool(true, 'Entry Zone (T-Spot)', tooltip = 'FM T-Spot for C3 and C4 of the valid setups that use a Display Cap slot (none for void / xC2). EQ zone = candle open <-> EQ (C3: the C2 EQ = middle of the sweep wick when the wick is bigger than the body, else the full C2 range; C4: the full C3 range); valid only when the EQ is below the open (bullish) / above it (bearish). CISD zone = CISD level <-> CISD 50% (mid of the bodies from the CISD candle to the C2 extreme). Overlap -> from the open to the far edge of the overlap, else the EQ zone. Grows with the running candle, stops at its end; the C4 box is removed on xC4.', inline = 'EZ', group = gSetup)
 fm_ic_show = input.bool(true, 'IC-CISD', tooltip = 'FM IC-CISD: same-side CISDs after the main CISD body break, through the end of C4 (stops on xC2, void, xC4). Starts on the next opposite candle (level = its open, re-traced on every new extreme like the main CISD); confirmed by a close through the level after the extreme bar when a 3-candle swing exists in that run. Line from the start candle to the confirm bar (CISD colours / width), dot on the swing. Grey once a wick trades beyond the dot. Drawn for the setups whose CISD is shown. A new IC-CISD after a T-Spot touch makes that T-Spot CONFIRMED.', inline = 'IC', group = gSetup)
 fm_ic_dot_input = input.string('Tiny', 'Dot', options = ['Tiny', 'Small', 'Normal', 'Large'], inline = 'IC', group = gSetup)
 
-// BIAS & SEQUENCE (SOP)  [Mark IV a]
-bias_show = input.bool(true, 'Bias Engine', inline = 'bias', group = gBias, tooltip = 'Mark IV a. Daily bias from the previous candle of PREVIOUS HTF LEVELS (Timeframe = Daily: the PD-H / PD-L day) against the one before (Gareth A -> B): close above its high = bullish expansion, close below its low = bearish expansion; high swept and closed back inside = bearish reversal, low swept and closed back inside = bullish reversal; inside or both sides swept = neutral. The bias stays valid while the chart has not closed beyond the previous EQ against it (bullish: below PD-EQ). Shown in the status bar: Bias up / down / -, with (x) when the EQ check has failed. Needs PDH / PDL / PEQ or Shade on (PREVIOUS HTF LEVELS).')
+// BIAS & SEQUENCE (SOP)
+bias_show = input.bool(true, 'Bias Engine', inline = 'bias', group = gBias, tooltip = 'Daily bias from the previous candle of PREVIOUS HTF LEVELS (Timeframe = Daily: the PD-H / PD-L day) against the one before (Gareth A -> B): close above its high = bullish expansion, close below its low = bearish expansion; high swept and closed back inside = bearish reversal, low swept and closed back inside = bullish reversal; inside or both sides swept = neutral. The bias stays valid while the chart has not closed beyond the previous EQ against it (bullish: below PD-EQ). Shown in the status bar: Bias up / down / -, with (x) when the EQ check has failed. Needs PDH / PDL / PEQ or Shade on (PREVIOUS HTF LEVELS).')
 bias_filter = input.string('Dim', 'Filter', options = ['Off', 'Dim', 'Hide'], inline = 'bias', group = gBias, active = bias_show, tooltip = 'FM setups against a valid bias: Dim = grey C-labels and CISD line; Hide = left out of the Display Cap slots (not drawn). Off = no filter.')
-seq_show = input.bool(true, 'Sequence 4H', group = gBias, tooltip = 'Mark IV a. Gareth 4H profile of the running 4H candle (chart below 4H), shown in the status bar with its New York open hour: Reversal = it swept the previous 4H high / low and is back inside (a C2 on 4H); Continuation = the previous 4H was an expansion (body >= half its range, close beyond the 4H before it) and this one holds above / below that candle\'s EQ; Aligned = the previous 4H expanded and this one retraces past its EQ (wait for a new swing); Inside = none. When the last closed 4H was a manipulation (it swept and closed back inside), the next 4H is expected to continue: "manip 02 -> cont 06".')
+seq_show = input.bool(true, 'Sequence 4H', group = gBias, tooltip = 'Gareth 4H profile of the running 4H candle (chart below 4H), shown in the status bar with its New York open hour: Reversal = it swept the previous 4H high / low and is back inside (a C2 on 4H); Continuation = the previous 4H was an expansion (body >= half its range, close beyond the 4H before it) and this one holds above / below that candle\'s EQ; Aligned = the previous 4H expanded and this one retraces past its EQ (wait for a new swing); Inside = none. When the last closed 4H was a manipulation (it swept and closed back inside), the next 4H is expected to continue: "manip 02 -> cont 06".')
 
-// PREVIOUS HTF LEVELS (PDH / PDL / PDEQ)  [Mark III a: panel HTF3 dihapus, hanya data level candle sebelumnya + Shade]
-h3_tf_in = input.string('Daily', 'Timeframe', options = ['4H', '7H', 'Daily', 'Weekly'], group = gH3, tooltip = 'Mark III a. Timeframe candle sebelumnya untuk PDH / PDL / PEQ dan Shade (4H: P4H-, 7H: P7H-, Daily: PD-, Weekly: PW-). Tidak ada panel HTF3 lagi: hanya garis level dan shade di chart. Dihitung hanya bila timeframe chart di bawahnya.')
+// PREVIOUS HTF LEVELS (PDH / PDL / PDEQ)
+h3_tf_in = input.string('Daily', 'Timeframe', options = ['4H', '7H', 'Daily', 'Weekly'], group = gH3, tooltip = 'Timeframe candle sebelumnya untuk PDH / PDL / PEQ dan Shade (4H: P4H-, 7H: P7H-, Daily: PD-, Weekly: PW-). Tidak ada panel HTF3 lagi: hanya garis level dan shade di chart. Dihitung hanya bila timeframe chart di bawahnya.')
 h3_pd_col = input.color(#636363, '', inline = 'h3d', group = gH3)
-h3_pd_show = input.bool(true, 'PDH / PDL / PEQ', tooltip = 'Mark II aw / bp, Mark III a. Tiga titik candle sebelumnya (PD-H / PD-L / PD-EQ; EQ = (high + low) / 2): garis dari open candle sebelumnya ke open candle berjalan (Style), lalu putus-putus di candle berjalan (Current Day) sampai 10 bar setelah bar terakhir, nama di ujungnya. Garis vertikal pemisah di open candle berjalan.', inline = 'h3d', group = gH3)
-h3_sh_show = input.bool(false, 'Shade', inline = 'h3sh', group = gH3, tooltip = 'Mark II bo. Kotak shade range candle sebelumnya (high ke low, dari open sampai close-nya); warna pertama = bullish, kedua = bearish (doji = bearish).')
+h3_pd_show = input.bool(true, 'PDH / PDL / PEQ', tooltip = 'Tiga titik candle sebelumnya (PD-H / PD-L / PD-EQ; EQ = (high + low) / 2): garis dari open candle sebelumnya ke open candle berjalan (Style), lalu putus-putus di candle berjalan (Current Day) sampai 10 bar setelah bar terakhir, nama di ujungnya. Garis vertikal pemisah di open candle berjalan.', inline = 'h3d', group = gH3)
+h3_sh_show = input.bool(false, 'Shade', inline = 'h3sh', group = gH3, tooltip = 'Kotak shade range candle sebelumnya (high ke low, dari open sampai close-nya); warna pertama = bullish, kedua = bearish (doji = bearish).')
 h3_pd_bull = input.color(color.new(#4caf50, 90), '', inline = 'h3sh', group = gH3)
 h3_pd_bear = input.color(color.new(#000000, 92), '', inline = 'h3sh', group = gH3)
 h3_pd_style_in = input.string('Dotted', 'Style', options = ['Solid', 'Dashed', 'Dotted'], inline = 'h3d2', group = gH3, tooltip = 'Gaya garis PD-H / PD-L / PD-EQ di area shade (candle sebelumnya).')
 h3_pd_width = input.int(1, 'Width', options = [1, 2, 3], inline = 'h3d2', group = gH3)
 h3_pd_size_in = input.string('Tiny', 'Text', options = ['Tiny', 'Small', 'Normal'], inline = 'h3d2', group = gH3)
 h3_pd_cur_style_in = input.string('Solid', 'Current Day', options = ['Solid', 'Dashed', 'Dotted'], inline = 'h3d3', group = gH3, tooltip = 'Gaya garis dari open candle berjalan ke kanan.')
-h3_sep_col = input.color(color.new(#000000, 40), '', inline = 'h3sep', group = gH3)  // [Mark IV l]
-h3_sep_in = input.string('Dotted', 'Separator', options = ['Solid', 'Dashed', 'Dotted', 'Off'], inline = 'h3sep', group = gH3, tooltip = 'Mark IV l. Vertical separator line at the open of the running candle (Timeframe above: the daily separator on Daily).')
+h3_sep_col = input.color(color.new(#000000, 40), '', inline = 'h3sep', group = gH3)
+h3_sep_in = input.string('Dotted', 'Separator', options = ['Solid', 'Dashed', 'Dotted', 'Off'], inline = 'h3sep', group = gH3, tooltip = 'Vertical separator line at the open of the running candle (Timeframe above: the daily separator on Daily).')
 h3_sep_width = input.int(1, 'Width', options = [1, 2, 3], inline = 'h3sep', group = gH3)
-pw_show = input.bool(true, 'Weekly Levels', group = gH3, tooltip = 'Mark IV ab. PW-H / PW-L / PW-EQ of last week (EQ = 50%, the weekly T-Spot line of Mang Bob), same colour / style as the PD levels, from the bar of the extreme to 10 bars past the last bar. Built from the chart candles (weekly boundary of the chart symbol). Not drawn when Timeframe above is Weekly.')
-op_mode_in = input.string('18:00 NY', 'Open Lines', options = ['18:00 NY', 'Midnight NY', 'Chart', 'Off'], inline = 'op', group = gH3, tooltip = 'Mark IV ab. DO = open of the running day, WO = open of the running week, horizontal line from the open bar to 10 bars past the last bar, in the Global Text Color. 18:00 NY = the GxT day (4H 18 / 22 / 02 / 06 / 10 / 14), week from Sunday 18:00 NY, the same on every broker. Midnight NY = true day open, week from Monday 00:00 NY. Chart = the daily / weekly candle of the chart symbol (e.g. OANDA 17:00). Intraday charts only.')
+pw_show = input.bool(true, 'Weekly Levels', group = gH3, tooltip = 'PW-H / PW-L / PW-EQ of last week (EQ = 50%, the weekly T-Spot line of Mang Bob), same colour / style as the PD levels, from the bar of the extreme to 10 bars past the last bar. Built from the chart candles (weekly boundary of the chart symbol). Not drawn when Timeframe above is Weekly.')
+op_mode_in = input.string('18:00 NY', 'Open Lines', options = ['18:00 NY', 'Midnight NY', 'Chart', 'Off'], inline = 'op', group = gH3, tooltip = 'DO = open of the running day, WO = open of the running week, horizontal line from the open bar to 10 bars past the last bar, in the Global Text Color. 18:00 NY = the GxT day (4H 18 / 22 / 02 / 06 / 10 / 14), week from Sunday 18:00 NY, the same on every broker. Midnight NY = true day open, week from Monday 00:00 NY. Chart = the daily / weekly candle of the chart symbol (e.g. OANDA 17:00). Intraday charts only.')
 op_style_in = input.string('Dashed', '', options = ['Solid', 'Dashed', 'Dotted'], inline = 'op', group = gH3)
 
 // LIQUIDITY
-sl_show = input.bool(false, 'Enable Session Levels', group = gLiq, tooltip = 'Mark II s. High and low of the most recent Asia and London session (Mark IV k: NY AM / NY PM removed). A running session updates live. Unswept level: line from the bar of the high / low to 10 bars past the last bar, name on the right. Swept level (a later wick takes it): the line stops at the sweeping bar and uses the Swept style. Only the latest instance of each session is kept (max 8 lines). Intraday charts up to 1H; no request.')
+sl_show = input.bool(false, 'Enable Session Levels', group = gLiq, tooltip = 'High and low of the most recent Asia and London session. A running session updates live. Unswept level: line from the bar of the high / low to 10 bars past the last bar, name on the right. Swept level (a later wick takes it): the line stops at the sweeping bar and uses the Swept style. Only the latest instance of each session is kept (max 8 lines). Intraday charts up to 1H; no request.')
 sl_as_on = input.bool(true, 'Asia', inline = 'sess', group = gLiq, active = sl_show)
 sl_lo_on = input.bool(true, 'London', inline = 'sess', group = gLiq, active = sl_show)
 sl_ln_col = input.color(#888888, 'Lines', inline = 'slc', group = gLiq)
@@ -144,8 +144,8 @@ sl_lb_col = input.color(#000000, 'Labels', inline = 'slc', group = gLiq)
 sl_width = input.int(1, 'Width', minval = 1, maxval = 4, inline = 'slc', group = gLiq)
 sl_un_in = input.string('Solid', 'Unswept Lines', options = ['Solid', 'Dashed', 'Dotted'], inline = 'sls', group = gLiq)
 sl_sw_in = input.string('Dashed', 'Swept Lines', options = ['Solid', 'Dashed', 'Dotted'], inline = 'sls', group = gLiq)
-kz_col = input.color(color.new(#9e9e9e, 90), '', inline = 'kz', group = gLiq)  // [Mark IV ab]
-kz_show = input.bool(true, 'Kill Zones', inline = 'kz', group = gLiq, tooltip = 'Mark IV ab. Light shade over the entry windows of the running day (New York time): London 02:00-04:00, NY 07:00-10:00, NY 10:00-12:00, from the day low to the day high, name above. Intraday charts up to 1H.')
+kz_col = input.color(color.new(#9e9e9e, 90), '', inline = 'kz', group = gLiq)
+kz_show = input.bool(true, 'Kill Zones', inline = 'kz', group = gLiq, tooltip = 'Light shade over the entry windows of the running day (New York time): London 02:00-04:00, NY 07:00-10:00, NY 10:00-12:00, from the day low to the day high, name above. Intraday charts up to 1H.')
 kz_lo_on = input.bool(true, 'London 02-04', inline = 'kz2', group = gLiq, active = kz_show)
 kz_n1_on = input.bool(true, 'NY 07-10', inline = 'kz2', group = gLiq, active = kz_show)
 kz_n2_on = input.bool(true, 'NY 10-12', inline = 'kz2', group = gLiq, active = kz_show)
@@ -154,36 +154,36 @@ kz_n2_on = input.bool(true, 'NY 10-12', inline = 'kz2', group = gLiq, active = k
 smt_mode_input = input.string('Manual', 'SMT Mode', options = ['Automatic', 'Manual'], inline = 'smt_mode', group = gCorr, tooltip = 'Automatic: pairs from the chart group (forex triads with DXY, index CFDs vs NQ / ES / YM futures, futures among themselves, oil USOIL / RBOB / HEAT, gold quad XAUUSD / XAGUSD / XAUEUR / XAUGBP); inverse when exactly one side is the DXY; one fixed provider per symbol (FOREXCOM / CME / CBOT / FXCM ...), no fallback. Manual: the symbols below.')
 smt_sym1_manual_input = input.symbol('ESAFX:XAGUSD', '1.', inline = 'smt_sym1', group = gCorr)
 smt_sym1_inverse_input = input.bool(false, 'Inverse', inline = 'smt_sym1', group = gCorr)
-smt_sym2_enable_input = input.bool(false, 'Second SMT', inline = 'smt_sym2', group = gCorr, tooltip = 'Mark II j. Off = one symbol (label SMT, one request). On = a second symbol (one more request); the label then names the pair(s).')
+smt_sym2_enable_input = input.bool(false, 'Second SMT', inline = 'smt_sym2', group = gCorr, tooltip = 'Off = one symbol (label SMT, one request). On = a second symbol (one more request); the label then names the pair(s).')
 smt_sym2_manual_input = input.symbol('FOREXCOM:XAUGBP', '2.', inline = 'smt_sym2', group = gCorr, active = smt_sym2_enable_input and smt_mode_input == 'Manual')
 smt_sym2_inverse_input = input.bool(false, 'Inverse', inline = 'smt_sym2', group = gCorr, active = smt_sym2_enable_input and smt_mode_input == 'Manual')
 
 // SMT DETECTION
-smt_where = input.string('Both', 'SMT', options = ['Chart', 'Pane', 'Both', 'Off'], tooltip = 'Mark II j. Chart: FM SMT of the shown setups (C1 -> C2, C2 -> C3), wick to wick on the chart. Pane: the same in the HTF1 pane plus HTF Candle SMT (each HTF1 candle vs the last Lookback candles: the chart takes the level and a symbol does not, or the other way round). Both / Off. One request per active symbol.', inline = 'smt_top', group = gSMTd)
+smt_where = input.string('Both', 'SMT', options = ['Chart', 'Pane', 'Both', 'Off'], tooltip = 'Chart: FM SMT of the shown setups (C1 -> C2, C2 -> C3), wick to wick on the chart. Pane: the same in the HTF1 pane plus HTF Candle SMT (each HTF1 candle vs the last Lookback candles: the chart takes the level and a symbol does not, or the other way round). Both / Off. One request per active symbol.', inline = 'smt_top', group = gSMTd)
 smt_label_where = input.string('Chart', 'Label', options = ['Chart', 'Pane', 'Both', 'Off'], tooltip = 'One active symbol: the label reads SMT. Two symbols: the label names the diverging pair(s).', inline = 'smt_top', group = gSMTd)
 smt_label_size_input = input.string('Tiny', '', options = ['Tiny', 'Small', 'Normal', 'Large'], inline = 'smt_top', group = gSMTd)
 smt_color_input = input.color(#9e9e9e, '', inline = 'smt_line', group = gSMTd)
-smt_pane_color_input = input.color(#fbc02d, 'Pane', tooltip = 'SMT colour in the HTF1 pane (SMT lines, HTF Candle SMT). The first colour is the chart. Step 46.', inline = 'smt_line', group = gSMTd)
-string smt_line_style_input = 'Solid'  // [Mark III e] fixed; Live / Confirmed Lines toggle stays
+smt_pane_color_input = input.color(#fbc02d, 'Pane', tooltip = 'SMT colour in the HTF1 pane (SMT lines, HTF Candle SMT). The first colour is the chart.', inline = 'smt_line', group = gSMTd)
+string smt_line_style_input = 'Solid'  // fixed; Live / Confirmed Lines toggle stays
 smt_line_width_input = input.int(1, 'Width', options = [1, 2, 3, 4], inline = 'smt_line', group = gSMTd)
-ss_show = input.bool(true, 'Strength Switch (SS)', group = gSMTd, tooltip = 'Mark IV ab (Mang Bob, Lecture 6). HTF1 Candle SMT on two candles in a row, same side, where the assets swap roles: on the first one asset takes the previous high / low and the other fails; on the next the one that failed takes it and the other fails. Tag SS on that HTF1 pane candle (above a high, below a low), pane SMT colour. Needs SMT = Pane / Both.')
-sf_col_bull = input.color(#0096ff, '', inline = 'sf', group = gSMTd)  // [Mark IV f] warna GXV
+ss_show = input.bool(true, 'Strength Switch (SS)', group = gSMTd, tooltip = 'HTF1 Candle SMT on two candles in a row, same side, where the assets swap roles: on the first one asset takes the previous high / low and the other fails; on the next the one that failed takes it and the other fails. Tag SS on that HTF1 pane candle (above a high, below a low), pane SMT colour. Needs SMT = Pane / Both.')
+sf_col_bull = input.color(#0096ff, '', inline = 'sf', group = gSMTd)  // warna GXV
 sf_col_bear = input.color(#f7525f, '', inline = 'sf', group = gSMTd)
-sf_show = input.bool(true, 'SMT Fill', inline = 'sf', group = gSMTd, tooltip = 'Mark IV q (Gareth: 3 types of SMT Fill; GXV; Mang Bob Lecture 6). Continuation. Chart timeframe, bar by bar, the last FVG per side on the chart and on the SMT symbol. SMT Fill = the first bar whose wick enters the gap in one asset only: (1) both assets made the gap on the same bar, the chart enters it and the SMT symbol does not; (2) the other way round; (3) the chart enters its gap and the SMT symbol made no gap on that bar. Both enter on the same bar = no fill. One judgement per gap. Drawn: the chart FVG box from its middle bar to the fill bar and a solid line from the gap edge to the chart wick of that bar (GXV colours). Chart needs Symbol Data = Chart. Pane (Mark IV r): the same three types on HTF1 pane candles (3-candle FVG), judged when the candle closes; a solid line from the gap edge to the chart wick of that candle (the gap box comes from Pane FVG); works with Symbol Data = HTF1 too. No extra request.')
-sf_where_in = input.string('Both', '', options = ['Chart', 'Pane', 'Both'], inline = 'sf', group = gSMTd)  // [Mark IV r]
+sf_show = input.bool(true, 'SMT Fill', inline = 'sf', group = gSMTd, tooltip = 'Continuation. Chart timeframe, bar by bar, the last FVG per side on the chart and on the SMT symbol. SMT Fill = the first bar whose wick enters the gap in one asset only: (1) both assets made the gap on the same bar, the chart enters it and the SMT symbol does not; (2) the other way round; (3) the chart enters its gap and the SMT symbol made no gap on that bar. Both enter on the same bar = no fill. One judgement per gap. Drawn: the chart FVG box from its middle bar to the fill bar and a solid line from the gap edge to the chart wick of that bar (GXV colours). Chart needs Symbol Data = Chart. Pane: the same three types on HTF1 pane candles (3-candle FVG), judged when the candle closes; a solid line from the gap edge to the chart wick of that candle (the gap box comes from Pane FVG); works with Symbol Data = HTF1 too. No extra request.')
+sf_where_in = input.string('Both', '', options = ['Chart', 'Pane', 'Both'], inline = 'sf', group = gSMTd)
 sf_show_n = input.int(1, 'Show', minval = 1, maxval = 10, inline = 'sf', group = gSMTd, tooltip = 'How many of the newest SMT Fills are drawn on the chart (1 = only the last). The HTF1 pane shows every stored fill whose candles are in the pane.')
 
 // HTF PSP
-psp_where = input.string('Both', 'PSP', options = ['Chart', 'Pane', 'Both', 'Off'], group = gPSP, tooltip = 'Mark II bh (one option like C-Labels and SMT). FM PSP: when an HTF1 candle closes, its colour (close above / below open) is compared with the same period of every active SMT symbol; different colours = PSP (same colour for an inverse pair; doji on either side = none). Pane / Both: a PSP label above the HTF1 pane candles (Live PSP too). Chart: no pane labels. The +PSP tags on C2 / C3 / C4 follow Tags (PSP / SMT) in SETUP CUSTOMISATION. Off: no PSP (and no data request for it when SMT is off too).')
-bool psp_show = psp_where != 'Off'  // [Mark II bh]
+psp_where = input.string('Both', 'PSP', options = ['Chart', 'Pane', 'Both', 'Off'], group = gPSP, tooltip = 'FM PSP: when an HTF1 candle closes, its colour (close above / below open) is compared with the same period of every active SMT symbol; different colours = PSP (same colour for an inverse pair; doji on either side = none). Pane / Both: a PSP label above the HTF1 pane candles (Live PSP too). Chart: no pane labels. The +PSP tags on C2 / C3 / C4 follow Tags (PSP / SMT) in SETUP CUSTOMISATION. Off: no PSP (and no data request for it when SMT is off too).')
+bool psp_show = psp_where != 'Off'
 bool psp_chart = psp_where == 'Chart' or psp_where == 'Both'
 bool psp_pane = psp_where == 'Pane' or psp_where == 'Both'
 psp_color = input.color(color.rgb(0, 0, 0), 'Text Color', inline = 'psp_txt', group = gPSP)
-string psp_sym_txt = '◌'  // [Mark IV x] simbol PSP: lingkaran putus-putus (seperti gambar GxT), di bawah low candle
+string psp_sym_txt = '◌'  // simbol PSP: lingkaran putus-putus (seperti gambar GxT), di bawah low candle
 psp_size_in = input.string('Tiny', 'Text Size', options = ['Tiny', 'Small', 'Normal', 'Large'], inline = 'psp_txt', group = gPSP)
 
 // INFO TABLE
-sb_show = input.bool(true, 'Show Status Bar', inline = 'sb1', group = gTable, tooltip = 'One line of text, segments split by | : the chart symbol and the active SMT symbols, then the model (chart timeframe - HTF1). PD, ADR / CDR and Phase were removed in step 62.')
+sb_show = input.bool(true, 'Show Status Bar', inline = 'sb1', group = gTable, tooltip = 'One line of text, segments split by | : the chart symbol and the active SMT symbols, then the model (chart timeframe - HTF1). ')
 sb_pos_in = input.string('Bottom Right', '', options = ['Top Left', 'Top Center', 'Top Right', 'Bottom Left', 'Bottom Center', 'Bottom Right'], inline = 'sb1', group = gTable, active = sb_show)
 sb_col = input.color(#000000, '', inline = 'sb3', group = gTable)
 sb_size_in = input.string('Small', 'Text', options = ['Tiny', 'Small', 'Normal'], inline = 'sb3', group = gTable)
@@ -195,18 +195,18 @@ max_calc_bars = input.int(1000, 'Calculated Bars', minval = 100, maxval = 5000, 
 bool fm_lbl_show = fm_lbl_where != 'Off'
 bool fm_lbl_chart = fm_lbl_where == 'Chart' or fm_lbl_where == 'Both'
 bool fm_lbl_pane = fm_lbl_where == 'Pane' or fm_lbl_where == 'Both'
-bool tag_chart = fm_lbl_chart  // [Mark IV t] tag PSP / SMT ikut C-Labels
+bool tag_chart = fm_lbl_chart  // tag PSP / SMT ikut C-Labels
 bool tag_pane = fm_lbl_pane
-vl_gap = 6  // [Mark II an] tetap (tidak ada di menu)
-int h3_total = 3  // [Mark III a] candle HTF3 yang disimpan (berjalan + sebelumnya); tanpa panel
-color h3_ln_col = h3_sep_col  // [Mark IV l] garis vertikal pemisah: warna / gaya / lebar dari menu
-// [Step 11] SMT
-hc_look = 1  // [Mark II an] tetap (tidak ada di menu)
-hc_cap = 5  // [Mark II an] tetap (tidak ada di menu)
-// [Step 14] PSP
-// [Step 21] Status Bar
-sb_sym = true  // [Mark II an] tetap (tidak ada di menu)
-sb_model = true  // [Mark II an] tetap (tidak ada di menu)
+vl_gap = 6  // tetap (tidak ada di menu)
+int h3_total = 3  // candle HTF3 yang disimpan (berjalan + sebelumnya); tanpa panel
+color h3_ln_col = h3_sep_col  // garis vertikal pemisah: warna / gaya / lebar dari menu
+// SMT
+hc_look = 1  // tetap (tidak ada di menu)
+hc_cap = 5  // tetap (tidak ada di menu)
+// PSP
+// Status Bar
+sb_sym = true  // tetap (tidak ada di menu)
+sb_model = true  // tetap (tidak ada di menu)
 sb_pos = switch sb_pos_in
     'Top Left' => position.top_left
     'Top Center' => position.top_center
@@ -214,10 +214,10 @@ sb_pos = switch sb_pos_in
     'Bottom Left' => position.bottom_left
     'Bottom Right' => position.bottom_right
     => position.bottom_center
-sl_tz_in = 'America/New_York'  // [Mark II an] tetap (tidak ada di menu)
-sl_as = '2000-0000'  // [Mark II an] tetap (tidak ada di menu)
-sl_lo = '0200-0500'  // [Mark II an] tetap (tidak ada di menu)
-sl_sw_lbl = true  // [Mark II an] tetap (tidak ada di menu)
+sl_tz_in = 'America/New_York'  // tetap (tidak ada di menu)
+sl_as = '2000-0000'  // tetap (tidak ada di menu)
+sl_lo = '0200-0500'  // tetap (tidak ada di menu)
+sl_sw_lbl = true  // tetap (tidak ada di menu)
 sl_tz = sl_tz_in == 'Exchange' ? syminfo.timezone : sl_tz_in
 bool fm_sweep_show = fm_sweep_where == 'Chart' or fm_sweep_where == 'Both'
 bool pane_sweep_show = fm_sweep_where == 'Pane' or fm_sweep_where == 'Both'
@@ -228,18 +228,18 @@ vl_size = vl_size_input == 'Normal' ? size.normal : vl_size_input == 'Tiny' ? si
 ho_style = ho_style_input == 'Dashed' ? line.style_dashed : ho_style_input == 'Dotted' ? line.style_dotted : line.style_solid
 global_font_family = global_mono_font ? font.family_monospace : font.family_default
 htf_candle_width = QTU.htfCandleWidth(htf_candle_width_input)
-h3_pd_st = h3_pd_style_in == 'Solid' ? line.style_solid : h3_pd_style_in == 'Dashed' ? line.style_dashed : line.style_dotted  // [Mark II bo]
-h3_pd_cur_st = h3_pd_cur_style_in == 'Solid' ? line.style_solid : h3_pd_cur_style_in == 'Dashed' ? line.style_dashed : line.style_dotted  // [Mark II bp]
+h3_pd_st = h3_pd_style_in == 'Solid' ? line.style_solid : h3_pd_style_in == 'Dashed' ? line.style_dashed : line.style_dotted
+h3_pd_cur_st = h3_pd_cur_style_in == 'Solid' ? line.style_solid : h3_pd_cur_style_in == 'Dashed' ? line.style_dashed : line.style_dotted
 h3_pd_size = h3_pd_size_in == 'Normal' ? size.normal : h3_pd_size_in == 'Small' ? size.small : size.tiny
 bool smt_show_input = smt_where != 'Off'
 bool smt_chart = smt_where == 'Chart' or smt_where == 'Both'
 bool smt_pane = smt_where == 'Pane' or smt_where == 'Both'
-bool hc_show = smt_pane  // [Mark II j] HTF Candle SMT mengikuti SMT = Pane / Both
+bool hc_show = smt_pane  // HTF Candle SMT mengikuti SMT = Pane / Both
 bool smt_label_show_input = smt_label_where != 'Off'
 bool smt_lbl_chart = smt_label_where == 'Chart' or smt_label_where == 'Both'
 bool smt_lbl_pane = smt_label_where == 'Pane' or smt_label_where == 'Both'
 psp_size = psp_size_in == 'Tiny' ? size.tiny : psp_size_in == 'Normal' ? size.normal : psp_size_in == 'Large' ? size.large : size.small
-psp_sym_size = psp_size == size.tiny ? size.small : psp_size == size.small ? size.normal : psp_size == size.normal ? size.large : size.huge  // [Mark IV z] simbol ◌ satu ukuran lebih besar dari Text Size
+psp_sym_size = psp_size == size.tiny ? size.small : psp_size == size.small ? size.normal : psp_size == size.normal ? size.large : size.huge  // simbol ◌ satu ukuran lebih besar dari Text Size
 sb_size = sb_size_in == 'Tiny' ? size.tiny : sb_size_in == 'Normal' ? size.normal : size.small
 sl_un_st = sl_un_in == 'Solid' ? line.style_solid : sl_un_in == 'Dashed' ? line.style_dashed : line.style_dotted
 sl_sw_st = sl_sw_in == 'Solid' ? line.style_solid : sl_sw_in == 'Dashed' ? line.style_dashed : line.style_dotted
@@ -276,7 +276,7 @@ type UDT_HTF_Candle
 var bin = UDT_Store.new(bin_ln = array.new<line>(), bin_box = array.new<box>(), bin_lbl = array.new<label>())
 var htf_1_candles = array.new<UDT_HTF_Candle>()
 var htf_2_candles = array.new<UDT_HTF_Candle>()
-var htf_3_candles = array.new<UDT_HTF_Candle>()  // [Mark II af]
+var htf_3_candles = array.new<UDT_HTF_Candle>()
 method clean_bin(UDT_Store store) =>
     for obj in store.bin_ln
         obj.delete()
@@ -294,7 +294,7 @@ type HtfPaneCfg
     bool candle_show
     string tf
     bool htf_show
-    int pane = 0  // [Step 59] 1 = HTF1, 2 = HTF2
+    int pane = 0  // 1 = HTF1, 2 = HTF2
 f_idx_ln(int x1, float y1, int x2, float y2, color clr, st) =>
     ln = line.new(x1=x1, y1=y1, x2=x2, y2=y2, xloc=xloc.bar_index, color=clr, style=st, width=1)
     bin.bin_ln.push(ln)
@@ -384,7 +384,7 @@ method draw_htf_label(array<UDT_HTF_Candle> htf_candles, string tf, float shared
         x_min := na(x_min) ? candle.wick_x : math.min(x_min, candle.wick_x)
         x_max := na(x_max) ? candle.wick_x : math.max(x_max, candle.wick_x)
     x = not na(x_min) and not na(x_max) ? math.round(math.avg(x_min, x_max)) : na
-    top_y = y_top  // [Mark IV t] label HTF selalu di atas, mengikuti candle
+    top_y = y_top  // label HTF selalu di atas, mengikuti candle
     bottom_y = y_bottom
     pad = QTU.labelPad(top_y, bottom_y, syminfo.mintick)
     top_y += pad
@@ -402,7 +402,7 @@ f_fvg_triplet_ok(UDT_HTF_Candle c1, UDT_HTF_Candle c2, UDT_HTF_Candle c3, string
     tf_seconds = f_htf_seconds(tf_in)
     tf_ms = na(tf_seconds) ? na : tf_seconds * 1000
     same_tf = c1.tf == tf_in and c2.tf == tf_in and c3.tf == tf_in
-    closed = c1.is_closed and c2.is_closed and (c3.is_closed or live3)  // [Step 28] live3 = candle ke-3 yang sedang berjalan
+    closed = c1.is_closed and c2.is_closed and (c3.is_closed or live3)  // live3 = candle ke-3 yang sedang berjalan
     chronological = c1.o_idx < c2.o_idx and c2.o_idx < c3.o_idx and c1.ot < c2.ot and c2.ot < c3.ot
     adjacent_bars = c2.o_idx - c1.c_idx <= 1 and c3.o_idx - c2.c_idx <= 1
     no_time_void = na(tf_ms) ? true : c2.ot - c1.ot <= tf_ms * 2 and c3.ot - c2.ot <= tf_ms * 2
@@ -422,7 +422,7 @@ method draw_htf_fvgs(array<UDT_HTF_Candle> htf_candles, HtfPaneCfg cfg) =>
                     f_idx_box(c1.candle_left, c1.l, c3.candle_rigth, c3.h, #FFFFFF00, htf_bear_fvg_color)
     htf_candles
 method plot_htf(array<UDT_HTF_Candle> htf_candles, HtfPaneCfg cfg, float shared_label_top, float shared_label_bottom, int close_t, color label_clr, bool src_lbl) =>
-    htf_candles.draw_htf_fvgs(cfg)  // [Step 10] di belakang candle
+    htf_candles.draw_htf_fvgs(cfg)  // di belakang candle
     for candle in htf_candles
         if cfg.htf_show and cfg.candle_show
             candle.draw_htf_candle()
@@ -463,13 +463,13 @@ f_update_htf_pane(array<UDT_HTF_Candle> candles, HtfPaneCfg cfg, int count, bool
         if is_new
             candles.add_htf_candle(c, count)
     candles
-// [FM step 2] Pairing HTF1 (FM 'Fractal'). Automatic memetakan timeframe chart; pasangan tetap mengembalikan HTF-nya.
-f_fm_auto_htf() =>  // [Step 54] hanya pasangan material
+// Pairing HTF1 (FM 'Fractal'). Automatic memetakan timeframe chart; pasangan tetap mengembalikan HTF-nya.
+f_fm_auto_htf() =>  // hanya pasangan material
     tf_sec == 180 ? '30' : tf_sec == 300 ? '60' : tf_sec == 900 ? '60' : tf_sec == 1800 ? '240' : tf_sec == 3600 ? '240' : tf_sec == TF_SEC_240 ? 'D' : tf_sec == TF_SEC_D ? 'W' : ''
-// [Mark II] Pairing sistem FM: 1m→15m, 3m→15m, 5m→1H, 15m→4H, 30m→4H, 1H→7H, D→W, M→3M
+// Pairing sistem FM: 1m→15m, 3m→15m, 5m→1H, 15m→4H, 30m→4H, 1H→7H, D→W, M→3M
 f_fm_sys_htf() =>
     tf_sec == 60 ? '15' : tf_sec == 180 ? '15' : tf_sec == 300 ? '60' : tf_sec == 900 ? '240' : tf_sec == 1800 ? '240' : tf_sec == 3600 ? TF_7H : tf_sec == TF_SEC_D ? 'W' : tf_sec == TF_SEC_M ? '3M' : ''
-// [Mark II bn] Pairing MD: 1m→15m (Mark III k), 3m→30m, 5m→1H, 15m→4H, 30m→4H, 1H→D, 4H→W, D→M
+// Pairing MD: 1m→15m, 3m→30m, 5m→1H, 15m→4H, 30m→4H, 1H→D, 4H→W, D→M
 f_fm_md_htf() =>
     tf_sec == 60 ? '15' : tf_sec == 180 ? '30' : tf_sec == 300 ? '60' : tf_sec == 900 ? '240' : tf_sec == 1800 ? '240' : tf_sec == 3600 ? 'D' : tf_sec == TF_SEC_240 ? 'W' : tf_sec == TF_SEC_D ? 'M' : ''
 f_fm_htf1() =>
@@ -481,14 +481,14 @@ f_fm_htf1() =>
         => f_fm_auto_htf()
 var string actual_tf_1 = f_fm_htf1()
 // HTF2: timeframe sendiri, tampil apa pun HTF1-nya (hanya timeframe chart yang harus di bawahnya)
-// [Mark III b] Sync HTF1: satu level di atas HTF1 (mengikuti pairing HTF1); tanpa model HTF1 -> 7H
+// Sync HTF1: satu level di atas HTF1 (mengikuti pairing HTF1); tanpa model HTF1 -> 7H
 f_htf2_sync(string t1) =>
-    t1 == '15' ? '60' : t1 == '30' ? '240' : t1 == '60' ? '240' : t1 == '90' ? '360' : t1 == '240' ? 'D' : t1 == TF_7H ? 'D' : t1 == 'D' ? 'W' : t1 == 'W' ? 'M' : t1 == 'M' ? 'W' : t1 == '3M' ? QTU.actualTf('12M') : TF_7H  // [Mark III n] persis Po3: 90m→6H, 1M→1W
+    t1 == '15' ? '60' : t1 == '30' ? '240' : t1 == '60' ? '240' : t1 == '90' ? '360' : t1 == '240' ? 'D' : t1 == TF_7H ? 'D' : t1 == 'D' ? 'W' : t1 == 'W' ? 'M' : t1 == 'M' ? 'W' : t1 == '3M' ? QTU.actualTf('12M') : TF_7H  // persis Po3: 90m→6H, 1M→1W
 var string htf2_tf_sel = htf_sweeps_tf_2_custom_tf == 'Sync HTF1' ? f_htf2_sync(actual_tf_1) : htf_sweeps_tf_2_custom_tf == '7h' ? TF_7H : QTU.actualTf(htf_sweeps_tf_2_custom_tf)
 var string actual_tf_2 = htf2_tf_sel
 var HtfPaneCfg htf1_cfg = f_htf_cfg(1, actual_tf_1)
 var HtfPaneCfg htf2_cfg = f_htf_cfg(2, actual_tf_2)
-var string actual_tf_3 = h3_tf_in == 'Weekly' ? 'W' : h3_tf_in == '4H' ? '240' : h3_tf_in == '7H' ? TF_7H : 'D'  // [Mark II af / bk] 4H / 7H / D / W
+var string actual_tf_3 = h3_tf_in == 'Weekly' ? 'W' : h3_tf_in == '4H' ? '240' : h3_tf_in == '7H' ? TF_7H : 'D'  // 4H / 7H / D / W
 var HtfPaneCfg htf3_cfg = f_htf_cfg(3, actual_tf_3)
 
 // 7H: library tidak mengenal '420' -> jendela sendiri (cukup bar untuk candle panel, seperti GG)
@@ -496,10 +496,10 @@ htf1_runtime_on = actual_tf_1 == TF_7H ? bar_index > last_bar_index - math.min(p
 htf2_runtime_on = actual_tf_2 == TF_7H ? bar_index > last_bar_index - math.min(perf_htf_runtime_bars, math.max(max_calc_bars, int(math.ceil((htf_sweeps_tf_2_number + 1) * TF_7H_SEC / tf_sec)))) : QTU.htfRuntimeOn(actual_tf_2, htf_sweeps_tf_2_number, tf_sec, perf_htf_runtime_bars, max_calc_bars, bar_index, last_bar_index)
 htf_1_candles := f_update_htf_pane(htf_1_candles, htf1_cfg, htf_sweeps_tf_1_number, htf1_runtime_on, false)
 htf_2_candles := f_update_htf_pane(htf_2_candles, htf2_cfg, htf_sweeps_tf_2_number, htf2_runtime_on, false)
-htf3_runtime_on = actual_tf_3 == TF_7H ? bar_index > last_bar_index - math.min(perf_htf_runtime_bars, math.max(max_calc_bars, int(math.ceil((h3_total + 1) * TF_7H_SEC / tf_sec)))) : QTU.htfRuntimeOn(actual_tf_3, h3_total, tf_sec, perf_htf_runtime_bars, max_calc_bars, bar_index, last_bar_index)  // [Mark II af / bk] 7H seperti HTF1 / HTF2
+htf3_runtime_on = actual_tf_3 == TF_7H ? bar_index > last_bar_index - math.min(perf_htf_runtime_bars, math.max(max_calc_bars, int(math.ceil((h3_total + 1) * TF_7H_SEC / tf_sec)))) : QTU.htfRuntimeOn(actual_tf_3, h3_total, tf_sec, perf_htf_runtime_bars, max_calc_bars, bar_index, last_bar_index)  // 7H seperti HTF1 / HTF2
 htf_3_candles := f_update_htf_pane(htf_3_candles, htf3_cfg, h3_total, htf3_runtime_on, false)
 
-// [Mark IV a] BIAS ENGINE: candle HTF3 kemarin (y) vs sebelumnya (p); berlaku selama belum close melewati EQ kemarin melawan bias
+// BIAS ENGINE: candle HTF3 kemarin (y) vs sebelumnya (p); berlaku selama belum close melewati EQ kemarin melawan bias
 int bias_dir = 0
 string bias_why = ''
 bool bias_live = false
@@ -525,7 +525,7 @@ if bias_show and htf_3_candles.size() > 2
     float beq = (bcy.h + bcy.l) / 2.0
     bias_live := bias_dir == 1 ? close >= beq : bias_dir == -1 ? close <= beq : false
 
-// [Mark IV a] SEQUENCE 4H: candle 4H chart (terbaru di depan, maks 3)
+// SEQUENCE 4H: candle 4H chart (terbaru di depan, maks 3)
 var array<float> s4_o = array.new<float>()
 var array<float> s4_h = array.new<float>()
 var array<float> s4_l = array.new<float>()
@@ -657,11 +657,11 @@ type FmSetup
     int c4_ext_idx
     bool c4_active           // C4 sedang berjalan (dilacak untuk label dan xC4)
     bool c4_invalid          // xC4: C4 melewati extreme C3
-    float c2_mid             // EQ C2, ditetapkan saat C2 close (Previous EQ melintasi C3); [Step 51] wick > body -> tengah wick sweep
+    float c2_mid  // EQ C2, ditetapkan saat C2 close (Previous EQ melintasi C3); wick > body -> tengah wick sweep
     float c3_mid             // (high + low) / 2 dari C3, ditetapkan saat C3 close (Previous EQ melintasi C4)
     int c4_end_x             // bar pertama setelah C4 (C4 berakhir normal)
     int c4_inv_idx           // bar dari xC4
-    int c2_brk_idx           // [Mark II c] bar tempat sebuah wick kemudian mengambil extreme C2 (protected swing hilang)
+    int c2_brk_idx  // bar tempat sebuah wick kemudian mengambil extreme C2 (protected swing hilang)
     float c2_open            // OHLC C2 saat close (EQ T-Spot C3)
     float c2_close
     float c2_h
@@ -757,7 +757,7 @@ FmBodyMid(int start_idx, int ext_idx) =>
                 bl := na(bl) ? math.min(open[i], close[i]) : math.min(bl, open[i], close[i])
     not na(bh) and not na(bl) ? (bh + bl) / 2.0 : na
 
-// [Step 51] EQ sebuah candle C2: wick sweep > body -> tengah wick sweep (bullish: low <-> tepi bawah body,
+// EQ sebuah candle C2: wick sweep > body -> tengah wick sweep (bullish: low <-> tepi bawah body,
 // bearish: high <-> tepi atas body); body >= wick -> (high + low) / 2. Hanya C2.
 f_c2_eq(bool bull, float o, float c, float h, float l) =>
     float r = na
@@ -792,7 +792,7 @@ FmMakeTSpot(bool bull, float htf_open, float eq, float cisd_open, float cisd50) 
     t
 
 // T-Spot C3, ditetapkan sekali setelah C2 close dengan CISD yang terpicu. HTF open = open C3.
-// [Step 51] EQ = EQ C2 (wick sweep > body -> tengah wick sweep, selain itu seluruh range C2).
+// EQ = EQ C2 (wick sweep > body -> tengah wick sweep, selain itu seluruh range C2).
 FmSetTSpot3(FmSetup s) =>
     if na(s.ts3) and s.is_post_c2 and s.cisd_triggered and not na(s.c2_h) and not na(s.c3_open)
         bool bull = s.is_bullish
@@ -876,13 +876,13 @@ FmCloseSide(FmSet cs, FmSetup setup, bool bull) =>
         // Close dari candle yang baru berakhir (bar sebelumnya) kembali melewati level C1 yang disapu?
         bool beyond_c1 = bull ? close[1] < setup.sweep_price : close[1] > setup.sweep_price
         if not setup.is_post_c2
-            // C2 close: harus close kembali ke dalam level yang disapu (dan sudah mengambil level yang relevan, step 19)
+            // C2 close: harus close kembali ke dalam level yang disapu
             if not beyond_c1
                 setup.is_post_c2 := true
                 setup.is_confirmed := true
                 FmCandle c2c = cs.candles.first()
                 setup.c2_extreme := bull ? c2c.l : c2c.h
-                setup.c2_mid := f_c2_eq(bull, c2c.o, c2c.c, c2c.h, c2c.l)  // [Step 51]
+                setup.c2_mid := f_c2_eq(bull, c2c.o, c2c.c, c2c.h, c2c.l)
                 setup.c3_o_idx := bar_index
                 setup.c2_open := c2c.o
                 setup.c2_close := c2c.c
@@ -928,7 +928,7 @@ method FmMonitor(FmSet cs, bool on_htf_open) =>
             cs.setups.pop()
     // Pelacakan C4 (setup selesai): extreme untuk label C4, xC4 = melewati extreme C3. CISD tetap beku.
     for h in cs.setups
-        // [Mark II c] protected swing diambil setelah C3 close: wick melewati extreme C2 -> label C2 menjadi x merah
+        // protected swing diambil setelah C3 close: wick melewati extreme C2 -> label C2 menjadi x merah
         if not h.is_invalid and na(h.c2_brk_idx) and not na(h.c2_extreme) and (h.is_bullish ? low < h.c2_extreme : high > h.c2_extreme)
             h.c2_brk_idx := bar_index
         if h.c4_active
@@ -976,7 +976,7 @@ if cisd_show and fm_valid and fm_in_win
     fmset.FmUpdate()
 
 //==============================================================================
-// [Step 13] IC-CISD (rebuild FM)
+// IC-CISD (rebuild FM)
 // Level = open dari candle berlawanan yang memulai IC, ditelusuri ulang pada setiap extreme baru (seperti CISD utama).
 // Konfirmasi = close menembus level setelah bar extreme, hanya bila ada swing 3 candle di dalam rangkaian
 // (titik = swing paling extreme). Break tanpa swing dan tanpa extreme baru -> dibuang. Candle berlawanan berikutnya
@@ -1090,7 +1090,7 @@ if fm_ic_show and cisd_show and fm_valid and fm_in_win and barstate.isconfirmed
             FmIcUpdate(h, h.is_invalid or h.is_void or h.c4_invalid or not h.c4_active)
 
 //==============================================================================
-// [Step 11] SMT (FM) — resolver simbol, data pembanding, tracker HTF1, pengecekan C1-C2 / C2-C3
+// SMT (FM) — resolver simbol, data pembanding, tracker HTF1, pengecekan C1-C2 / C2-C3
 //==============================================================================
 smtInList(string s, string csv) =>
     str.contains("," + csv + ",", "," + s + ",")
@@ -1200,13 +1200,13 @@ smtOtherKey(int slot) =>
     string key = smtLogicalKey()
     string o = ""
     if key != ""
-        bool dxyAus = false  // [Mark III y] DXY Auto Pair dihapus: EURUSD + GBPUSD
+        bool dxyAus = false  // DXY Auto Pair dihapus: EURUSD + GBPUSD
         bool isQuad = smtOtherQuad(key, 1) != ""
         o := isQuad ? smtOtherQuad(key, slot) : smtOther(key, slot == 2, dxyAus)
     o
 
 bool smt_on = smt_show_input and cisd_show and fm_valid
-bool smt_data_on = (smt_show_input or psp_show) and cisd_show and fm_valid  // [Step 14] request ini juga melayani PSP
+bool smt_data_on = (smt_show_input or psp_show) and cisd_show and fm_valid  // request ini juga melayani PSP
 bool smt_auto = smt_mode_input == 'Automatic'
 string smt_key = smtLogicalKey()
 string smt_o1 = smtOtherKey(1)
@@ -1217,17 +1217,17 @@ bool smt_sym1_inverse = smt_auto ? smtInverse(smt_key, smt_o1) : smt_sym1_invers
 bool smt_sym2_inverse = smt_auto ? smtInverse(smt_key, smt_o2) : smt_sym2_inverse_input
 string smt_sym1_ticker = smt_sym1_resolved != "" ? syminfo.ticker(smt_sym1_resolved) : ""
 string smt_sym2_ticker = smt_sym2_resolved != "" ? syminfo.ticker(smt_sym2_resolved) : ""
-int smt_n_active = (smt_sym1_resolved != '' ? 1 : 0) + (smt_sym2_enable_input and smt_sym2_resolved != '' ? 1 : 0)  // [Step 56] satu simbol -> label 'SMT'
+int smt_n_active = (smt_sym1_resolved != '' ? 1 : 0) + (smt_sym2_enable_input and smt_sym2_resolved != '' ? 1 : 0)  // satu simbol -> label 'SMT'
 
 // Satu request per simbol pembanding (timeframe chart); open / close disimpan untuk PSP nanti.
-string smt_req_tf = ''  // [Mark IV t] simbol SMT selalu di-request pada timeframe chart
+string smt_req_tf = ''  // simbol SMT selalu di-request pada timeframe chart
 GetSmtData(string symbol, bool enabled) =>
     if enabled and fm_in_win and symbol != ""
-        request.security(symbol, smt_req_tf, [high, low, open, close], lookahead = barmerge.lookahead_on, ignore_invalid_symbol = true)  // [Mark II u] tanpa calc_bars_count: dihitung mundur dari hari ini, jadi di Bar Replay simbolnya na
+        request.security(symbol, smt_req_tf, [high, low, open, close], lookahead = barmerge.lookahead_on, ignore_invalid_symbol = true)  // tanpa calc_bars_count: dihitung mundur dari hari ini, jadi di Bar Replay simbolnya na
     else
         [float(na), float(na), float(na), float(na)]
 [smt_s1_h, smt_s1_l, smt_s1_o, smt_s1_c] = GetSmtData(smt_sym1_resolved, smt_data_on)
-[smt_s2_h, smt_s2_l, smt_s2_o, smt_s2_c] = GetSmtData(smt_sym2_resolved, smt_data_on and smt_sym2_enable_input)  // [Mark II j] hanya bila Second SMT aktif
+[smt_s2_h, smt_s2_l, smt_s2_o, smt_s2_c] = GetSmtData(smt_sym2_resolved, smt_data_on and smt_sym2_enable_input)  // hanya bila Second SMT aktif
 
 // 300 -> 5M, 3600 -> 1H, 86400 -> D, 604800 -> W
 f_sb_tf(int sec) =>
@@ -1250,7 +1250,7 @@ type SmtTracker
     float l
     float prev_h
     float prev_l
-    float p2_h  // [Mark III c] dua candle sebelumnya (C2 saat C4 berjalan)
+    float p2_h  // dua candle sebelumnya (C2 saat C4 berjalan)
     float p2_l
 method SmtRoll(SmtTracker t, float h, float l) =>
     t.p2_h := t.prev_h
@@ -1317,7 +1317,7 @@ f_smt_apply(FmSetup s) =>
     s
 
 //==============================================================================
-// [Mark II i] HTF CANDLE SMT (satu simbol): sebuah candle panel vs high / low dari tiap 'Lookback' candle panel terakhir
+// HTF CANDLE SMT (satu simbol): sebuah candle panel vs high / low dari tiap 'Lookback' candle panel terakhir
 //==============================================================================
 type HcBar
     int o_idx
@@ -1327,17 +1327,17 @@ type HcBar
     float al
     float bh
     float bl
-    int hi_idx  // [Mark III i] bar chart tempat high / low candle itu terbentuk (garis Candle SMT di chart)
+    int hi_idx  // bar chart tempat high / low candle itu terbentuk (garis Candle SMT di chart)
     int lo_idx
 type HcMark
-    bool ct = false  // [Mark IV ab] chart yang mengambil level
+    bool ct = false  // chart yang mengambil level
     int ref_o
     int cur_o
     bool bear
     float y1
     float y2
     string nm
-    int x1  // [Mark III i] bar wick referensi dan wick candle ini di chart
+    int x1  // bar wick referensi dan wick candle ini di chart
     int x2
 var array<HcBar> hc_hist = array.new<HcBar>()    // candle HTF1 yang sudah tutup, terbaru di depan (maks 3)
 var array<HcMark> hc_marks = array.new<HcMark>() // Garis Confirmed, terbaru di belakang
@@ -1366,7 +1366,7 @@ f_hc_eval_h(array<HcBar> hist, bool bear, int cur_o, float ch, float cl, float a
                 mk := HcMark.new(ref_o = r.o_idx, cur_o = cur_o, bear = bear, y1 = bear ? r.ch : r.cl, y2 = bear ? ch : cl, nm = names.join('/'), x1 = bear ? r.hi_idx : r.lo_idx, x2 = bear ? chi : cli, ct = c_took)
                 break
     mk
-// [Step 63] close candle melewati extreme SMT menghapus garis yang tersimpan
+// close candle melewati extreme SMT menghapus garis yang tersimpan
 f_hc_inv(array<HcMark> hm, float cc) =>
     if not na(cc) and hm.size() > 0
         for i = hm.size() - 1 to 0
@@ -1375,7 +1375,7 @@ f_hc_inv(array<HcMark> hm, float cc) =>
                 hm.remove(i)
     0
 // Pada candle panel baru (tracker masih memegang candle yang baru tutup): tanda Confirmed, lalu simpan
-var array<int> ss_last_o = array.new<int>(2, na)  // [Mark IV ab] Strength Switch: Candle SMT terakhir per sisi (0 = high, 1 = low)
+var array<int> ss_last_o = array.new<int>(2, na)  // Strength Switch: Candle SMT terakhir per sisi (0 = high, 1 = low)
 var array<bool> ss_last_ct = array.new<bool>(2, false)
 var array<int> ss_o = array.new<int>()
 var array<bool> ss_bear = array.new<bool>()
@@ -1402,7 +1402,7 @@ f_hc_close(array<HcBar> hist, array<HcMark> marks, int cur_o, SmtTracker tc, Smt
             hist.pop()
     0
 
-// [Mark IV q] SMT FILL (Gareth 3 tipe / GXV / Mang Bob), timeframe chart, per bar: FVG terakhir per arah di chart dan simbol SMT.
+// SMT FILL (Gareth 3 tipe / GXV / Mang Bob), timeframe chart, per bar: FVG terakhir per arah di chart dan simbol SMT.
 // Bar pertama yang wick-nya masuk ke gap di salah satu aset saja = SMT Fill: (1) gap ada di kedua aset (terbentuk di bar yang sama),
 // chart masuk dan simbol tidak, (2) kebalikannya, (3) chart masuk ke gap-nya dan simbol tidak punya gap di bar itu.
 // Kedua aset masuk bersamaan = tidak ada fill. Satu penilaian per gap. Butuh Symbol Data = Chart. Tanpa request tambahan.
@@ -1470,7 +1470,7 @@ f_sf_eval() =>
                         sf_evts.shift()
     0
 
-// [Mark IV r] SMT FILL di panel HTF1: aturan sama (3 tipe), pada candle HTF1 tertutup (FVG 3 candle panel; chart dan simbol dari tracker HTF1).
+// SMT FILL di panel HTF1: aturan sama (3 tipe), pada candle HTF1 tertutup (FVG 3 candle panel; chart dan simbol dari tracker HTF1).
 // Dinilai saat candle close; garis + kotak di panel HTF1 seperti di chart. Berjalan juga dengan Symbol Data = HTF1.
 var array<float> hp_top = array.new<float>(6, na)
 var array<float> hp_bot = array.new<float>(6, na)
@@ -1534,9 +1534,9 @@ f_sfp_close(int o) =>
 if smt_on and fm_in_win
     if fm_new_htf and smt_roll_bar != bar_index
         smt_roll_bar := bar_index
-        if hc_show  // [Mark II i]
+        if hc_show
             f_hc_close(hc_hist, hc_marks, hc_cur_o, smt_tc, smt_t1, smt_t2, na, na)
-        f_sfp_close(hc_cur_o)  // [Mark IV r]
+        f_sfp_close(hc_cur_o)
         hp_prev_o := hc_cur_o
         hc_cur_o := bar_index
         smt_tc.SmtRoll(high, low)
@@ -1550,7 +1550,7 @@ if smt_on and fm_in_win
         f_smt_apply(fmset.live_bearish)
     if fmset.has_live_bullish and not fmset.live_bullish.is_invalid
         f_smt_apply(fmset.live_bullish)
-    if sf_on and barstate.isconfirmed  // [Mark IV q] SMT Fill per bar (timeframe chart)
+    if sf_on and barstate.isconfirmed  // SMT Fill per bar (timeframe chart)
         f_lt_touch(0, high, low)
         f_lt_touch(1, smt_s1_h, smt_s1_l)
         if smt_sym2_enable_input
@@ -1566,7 +1566,7 @@ if smt_on and fm_in_win
 
 
 //==============================================================================
-// [Step 14] PSP (FM) — pada tiap candle HTF1 baru, candle yang baru tutup: warna chart vs tiap simbol aktif
+// PSP (FM) — pada tiap candle HTF1 baru, candle yang baru tutup: warna chart vs tiap simbol aktif
 //==============================================================================
 // Warna berbeda? (harus sama untuk pasangan inverse); doji di salah satu sisi = bukan PSP
 f_psp_div(float co, float cc, float so, float sc, bool inv) =>
@@ -1603,15 +1603,15 @@ if psp_on and fm_in_win
     else if not na(psp_hi)
         psp_hi := math.max(psp_hi, high)
 // '+PSP' bila candle HTF1 itu PSP (tag label C)
-f_psp_tag(int oi, bool pane = false) =>  // [Mark II bh] chart / pane mengikuti PSP = Chart / Pane / Both
+f_psp_tag(int oi, bool pane = false) =>  // chart / pane mengikuti PSP = Chart / Pane / Both
     psp_on and (pane ? tag_pane : tag_chart) and not na(oi) and psp_idx.includes(oi) ? '+PSP' : ''
 
-// [Mark II t] warna label PSP menurut arah
-f_psp_col(int oi) =>  // [Mark III u] Direction Colors dihapus: selalu Text Color
+// warna label PSP menurut arah
+f_psp_col(int oi) =>  // Direction Colors dihapus: selalu Text Color
     psp_color
 
 //==============================================================================
-// [Step 7] GARIS VERTIKAL — open dari 'Count' candle HTF1 terakhir (batas sama dengan mesin FM)
+// GARIS VERTIKAL — open dari 'Count' candle HTF1 terakhir (batas sama dengan mesin FM)
 //==============================================================================
 var array<int> vl_idx = array.new<int>()
 var array<string> vl_txt = array.new<string>()
@@ -1619,13 +1619,13 @@ var array<float> vl_hi = array.new<float>()
 var array<float> vl_lo = array.new<float>()
 float vl_bar_rng = ta.sma(high - low, 14)
 var bool vl_dayname = not na(fm_htf_sec) and fm_htf_sec >= 86400
-var int vl_day0 = na  // [Mark II ay] bar pertama hari berjalan (batas Daily sama dengan panel HTF3)
+var int vl_day0 = na  // bar pertama hari berjalan (batas Daily sama dengan panel HTF3)
 if timeframe.change('D')
     vl_day0 := bar_index
 if vl_show and fm_valid
     if fm_new_htf
         vl_idx.unshift(bar_index)
-        vl_txt.unshift(vl_dayname ? str.format_time(time_tradingday, 'EEE', 'UTC') : str.format_time(time, 'HH:mm', 'America/New_York'))  // [Mark II g] selalu HH:mm (jam bulat 18:00, bukan 18)
+        vl_txt.unshift(vl_dayname ? str.format_time(time_tradingday, 'EEE', 'UTC') : str.format_time(time, 'HH:mm', 'America/New_York'))  // selalu HH:mm (jam bulat 18:00, bukan 18)
         vl_hi.unshift(high)
         vl_lo.unshift(low)
         while vl_idx.size() > vl_count
@@ -1637,7 +1637,7 @@ if vl_show and fm_valid
         vl_hi.set(0, math.max(vl_hi.get(0), high))
         vl_lo.set(0, math.min(vl_lo.get(0), low))
 
-// [Step 8] HTF Open: open dari candle HTF1 yang berjalan
+// HTF Open: open dari candle HTF1 yang berjalan
 var float ho_price = na
 var int ho_idx = na
 var int ho_time = na
@@ -1660,7 +1660,7 @@ if fm_valid
         ho_hi := math.max(ho_hi, high)
         ho_lo := math.min(ho_lo, low)
 
-// [Mark II s] Session Levels: high dan low terbaru Asia / London / NY AM / NY PM, tersapu = wick berikutnya melewati level
+// Session Levels: high dan low terbaru Asia / London / NY AM / NY PM, tersapu = wick berikutnya melewati level
 type SessLv
     string name
     float h = na
@@ -1670,7 +1670,7 @@ type SessLv
     bool done = false
     int hsw = na
     int lsw = na
-    int st = na  // [Mark III l] bar pertama sesi (untuk filter hari berjalan)
+    int st = na  // bar pertama sesi (untuk filter hari berjalan)
 var array<SessLv> sl_rec = array.new<SessLv>()
 if barstate.isfirst
     sl_rec.push(SessLv.new('A'))
@@ -1708,7 +1708,7 @@ if sl_ok
     f_sl_step(sl_rec.get(0), sl_in0, sl_in0[1])
     f_sl_step(sl_rec.get(1), sl_in1, sl_in1[1])
 
-// [Mark IV ab] WEEKLY LEVELS (minggu lalu) dari candle chart
+// WEEKLY LEVELS (minggu lalu) dari candle chart
 var float wk_h = na
 var float wk_l = na
 var int wk_hx = na
@@ -1740,7 +1740,7 @@ if wk_on
         if low < wk_l
             wk_l := low
             wk_lx := bar_index
-// [Mark IV ab] OPEN HARIAN / MINGGUAN (18:00 NY, Midnight NY, atau candle chart)
+// OPEN HARIAN / MINGGUAN (18:00 NY, Midnight NY, atau candle chart)
 bool op_on = op_mode_in != 'Off' and tf_sec < TF_SEC_D
 int op_shift = op_mode_in == '18:00 NY' ? 6 * 3600000 : 0
 int op_dkey = dayofmonth(time + op_shift, 'America/New_York')
@@ -1757,7 +1757,7 @@ if op_on
     if op_wnew
         wo_px := open
         wo_x := bar_index
-// [Mark IV ab] KILL ZONES hari berjalan (jam New York)
+// KILL ZONES hari berjalan (jam New York)
 type KzWin
     string name
     int x1 = na
@@ -1792,7 +1792,7 @@ f_fm_cisd_line(FmSetup s) =>
     line.new(x1 = s.cisd_start_idx, y1 = s.cisd_level, x2 = s.cisd_end_idx + 1, y2 = s.cisd_level, xloc = xloc.bar_index, color = s.is_bullish ? cisd_bull_clr : cisd_bear_clr, style = line.style_solid, width = cisd_line_width)
 // Slot Display Cap: setup 'Display Cap' terbaru yang C2-nya close dengan CISD, C2 terbaru di depan, kedua arah.
 // Setup void / xC2 tetap memegang slotnya (label warna invalid, tanpa garis CISD), sehingga setup lama tidak muncul kembali.
-f_bias_against(FmSetup s) =>  // [Mark IV a] setup berlawanan dengan bias yang masih berlaku
+f_bias_against(FmSetup s) =>  // setup berlawanan dengan bias yang masih berlaku
     bias_show and bias_live and bias_dir != 0 and (s.is_bullish ? bias_dir < 0 : bias_dir > 0)
 f_fm_slots() =>
     array<FmSetup> slots = array.new<FmSetup>()
@@ -1834,11 +1834,11 @@ f_fm_shown() =>
 f_fm_draw_cisd() =>
     for sh in f_fm_shown()
         line cl = f_fm_cisd_line(sh)
-        if bias_filter == 'Dim' and f_bias_against(sh)  // [Mark IV a]
+        if bias_filter == 'Dim' and f_bias_against(sh)
             line.set_color(cl, color.new(color.gray, 50))
         bin.bin_ln.push(cl)
-        // [Step 13] IC-CISD dari setup ini
-        if fm_ic_show and not na(sh.ic_list) and na(sh.c2_brk_idx)  // [Mark II d] tidak ada IC-CISD setelah C2 diambil
+        // IC-CISD dari setup ini
+        if fm_ic_show and not na(sh.ic_list) and na(sh.c2_brk_idx)  // tidak ada IC-CISD setelah C2 diambil
             for ic in sh.ic_list
                 color ic_col = ic.taken ? color.gray : (sh.is_bullish ? cisd_bull_clr : cisd_bear_clr)
                 bin.bin_ln.push(line.new(x1 = ic.start_idx, y1 = ic.level, x2 = ic.end_idx, y2 = ic.level, xloc = xloc.bar_index, color = ic_col, style = line.style_solid, width = cisd_line_width))
@@ -1846,7 +1846,7 @@ f_fm_draw_cisd() =>
     0
 
 // Label C. Chart: pada bar wick tiap candle; titik yang sama dua kali (C2 satu setup = C1 setup berikutnya) -> satu label 'C2/C1'.
-f_fm_lbl_x_size() =>  // [Mark II e] x merah satu ukuran lebih besar dari label C
+f_fm_lbl_x_size() =>  // x merah satu ukuran lebih besar dari label C
     fm_lbl_size == size.tiny ? size.small : fm_lbl_size == size.small ? size.normal : size.large
 f_fm_lbl(int x, float y, string txt, bool bull, bool inv) =>
     label.new(x = x, y = y, text = txt, xloc = xloc.bar_index, yloc = yloc.price, style = bull ? label.style_label_up : label.style_label_down, color = color.new(color.white, 100), textcolor = inv ? fm_lbl_invalid : fm_lbl_valid, size = str.startswith(txt, '✕') ? f_fm_lbl_x_size() : fm_lbl_size, text_font_family = global_font_family)
@@ -1889,9 +1889,9 @@ f_fm_draw_tspot() =>
                 f_fm_ts_box(sl.c4_o_idx, na(sl.c4_end_x) ? bar_index + 1 : sl.c4_end_x, sl.ts4, 'C4 T-Spot')
     0
 // Garis vertikal (chart): low terendah -> high tertinggi candle itu; teks 'Text Offset' bar di atas; ▾ = open C2 dari setup di slot
-f_draw_vlines() =>  // [Mark II bl / bm] garis vertikal hari berjalan + 1 garis terakhir hari sebelumnya (HTF1 >= D: semua)
+f_draw_vlines() =>  // garis vertikal hari berjalan + 1 garis terakhir hari sebelumnya (HTF1 >= D: semua)
     if vl_show and fm_valid and vl_idx.size() > 0
-        int keep_prev = -1  // [Mark II bm] satu garis terakhir dari hari sebelumnya ikut tampil
+        int keep_prev = -1  // satu garis terakhir dari hari sebelumnya ikut tampil
         if not vl_dayname and not na(vl_day0)
             for i = 0 to vl_idx.size() - 1
                 if vl_idx.get(i) < vl_day0
@@ -1912,17 +1912,17 @@ f_draw_vlines() =>  // [Mark II bl / bm] garis vertikal hari berjalan + 1 garis 
             for i = 0 to vl_idx.size() - 1
                 int x = vl_idx.get(i)
                 if vl_dayname or na(vl_day0) or x >= vl_day0 or i == keep_prev
-                    if vl_line_on  // [Mark III o]
+                    if vl_line_on
                         bin.bin_ln.push(line.new(x1 = x, y1 = bot, x2 = x, y2 = top, xloc = xloc.bar_index, extend = extend.none, color = vl_color, style = line.style_solid, width = 1))
                     bool c2o = c2_opens.includes(x)
-                    if vl_time_on and (i == 0 or c2o or na(last_x) or last_x - x >= vl_gap)  // [Step 66] lewati label yang terlalu dekat
+                    if vl_time_on and (i == 0 or c2o or na(last_x) or last_x - x >= vl_gap)  // lewati label yang terlalu dekat
                         last_x := x
-                        if not vl_line_on and y > top  // [Mark III o] Time only: tick pendek dari high ke label
+                        if not vl_line_on and y > top  // Time only: tick pendek dari high ke label
                             bin.bin_ln.push(line.new(x1 = x, y1 = top, x2 = x, y2 = y, xloc = xloc.bar_index, extend = extend.none, color = vl_color, style = line.style_solid, width = 1))
                         bin.bin_lbl.push(label.new(x = x, y = y, text = vl_txt.get(i) + (c2o ? ' ▾' : ''), xloc = xloc.bar_index, yloc = yloc.price, style = label.style_label_down, color = color.new(color.white, 100), textcolor = vl_txt_color, size = vl_size, text_font_family = global_font_family))
     0
 // HTF Open (panggil setelah panel HTF1 diposisikan): bar pertama candle HTF1 berjalan -> candle panelnya
-// [Step 45] HTF Open (panggil setelah panel HTF1 diposisikan): bar pertama candle HTF1 berjalan -> candle panelnya
+// HTF Open (panggil setelah panel HTF1 diposisikan): bar pertama candle HTF1 berjalan -> candle panelnya
 f_draw_htf1_open() =>
     if ho_show and fm_valid and not na(ho_price) and not na(ho_idx)
         int x2 = bar_index + 1
@@ -1933,19 +1933,19 @@ f_draw_htf1_open() =>
         if x2 > ho_idx
             bin.bin_ln.push(line.new(x1 = ho_idx, y1 = ho_price, x2 = x2, y2 = ho_price, xloc = xloc.bar_index, color = ho_color, style = ho_style, width = ho_width))
     0
-// [Step 11] Garis SMT (chart): setup dengan slot Display Cap, bukan xC2
+// Garis SMT (chart): setup dengan slot Display Cap, bukan xC2
 f_smt_size() =>
     smt_label_size_input == 'Tiny' ? size.tiny : smt_label_size_input == 'Normal' ? size.normal : smt_label_size_input == 'Large' ? size.large : size.small
 f_smt_mark(int x1, float y1, int x2, float y2, string nm, bool bull, bool pane = false, bool live = false) =>
-    color smc = pane ? smt_pane_color_input : smt_color_input  // [Step 46]
-    string sst = smt_line_style_input  // [Mark IV t] Live / Confirmed Lines dihapus: semua garis SMT solid  // [Mark II aj] Live / Confirmed = line style; [Mark III h] Chart Line
-    line_st = sst == 'Dashed' ? line.style_dashed : sst == 'Dotted' ? line.style_dotted : line.style_solid  // [Step 46]
+    color smc = pane ? smt_pane_color_input : smt_color_input
+    string sst = smt_line_style_input  // Live / Confirmed Lines dihapus: semua garis SMT solid  // Live / Confirmed = line style; Chart Line
+    line_st = sst == 'Dashed' ? line.style_dashed : sst == 'Dotted' ? line.style_dotted : line.style_solid
     if not na(x1) and not na(x2) and not na(y1) and not na(y2)
         bin.bin_ln.push(line.new(x1 = x1, y1 = y1, x2 = x2, y2 = y2, xloc = xloc.bar_index, color = smc, style = line_st, width = smt_line_width_input))
-        if pane ? smt_lbl_pane : smt_lbl_chart  // [Step 50]
+        if pane ? smt_lbl_pane : smt_lbl_chart
             bin.bin_lbl.push(label.new(x = int(math.round((x1 + x2) / 2)), y = (y1 + y2) / 2.0, text = smt_n_active == 1 ? 'SMT' : nm, xloc = xloc.bar_index, style = bull ? label.style_label_up : label.style_label_down, color = color.new(color.white, 100), textcolor = smc, size = f_smt_size(), text_font_family = global_font_family))
     0
-// [Step 28] SMT C1 -> C2 berjalan: setup live selama C2 berjalan (swing relevan valid, divergensi saat ini)
+// SMT C1 -> C2 berjalan: setup live selama C2 berjalan (swing relevan valid, divergensi saat ini)
 f_smt_live() =>
     array<FmSetup> out = array.new<FmSetup>()
     if smt_on
@@ -1967,7 +1967,7 @@ f_draw_smt() =>
                 if sl.smt2
                     f_smt_mark(sl.smt2_x1, sl.smt2_y1, sl.smt2_x2, sl.smt2_y2, sl.smt2_sym, sl.is_bullish)
     0
-// [Step 18] Sweep line di chart dari setup FM: high / low C1 -> open C3 (bar berjalan selama C2 berjalan)
+// Sweep line di chart dari setup FM: high / low C1 -> open C3 (bar berjalan selama C2 berjalan)
 f_fm_sweep_ln(FmSetup s) =>
     if not na(s.c1_idx) and not na(s.sweep_price)
         int x2 = na(s.c3_o_idx) ? bar_index + 1 : s.c3_o_idx
@@ -1978,13 +1978,13 @@ f_draw_fm_sweeps() =>
     if fm_sweep_show and cisd_show and fm_valid
         array<int> seen = array.new<int>()
         for sl in f_fm_slots()
-            bool failed = sl.is_invalid or sl.is_void or not na(sl.c2_brk_idx)  // [Mark IV b] sweep gagal (✕ / void) tidak digambar
+            bool failed = sl.is_invalid or sl.is_void or not na(sl.c2_brk_idx)  // sweep gagal (✕ / void) tidak digambar
             if not failed and not seen.includes(sl.c1_idx)
                 seen.push(sl.c1_idx)
                 f_fm_sweep_ln(sl)
     0
-// [Mark II bf] '+SMT' per tahap: C2 = SMT C1 -> C2, C3 = SMT C2 -> C3, C4 = HTF Candle SMT (Confirmed) pada candle C4 searah setup
-f_smt_tag(FmSetup sl, int k, bool pane = false) =>  // [Mark II bj] ikut SMT = Chart / Pane / Both
+// '+SMT' per tahap: C2 = SMT C1 -> C2, C3 = SMT C2 -> C3, C4 = HTF Candle SMT (Confirmed) pada candle C4 searah setup
+f_smt_tag(FmSetup sl, int k, bool pane = false) =>  // ikut SMT = Chart / Pane / Both
     bool hit = false
     if k == 1
         hit := sl.smt1
@@ -2001,12 +2001,12 @@ f_fm_draw_labels() =>
         array<label> lbls = array.new<label>()
         for sl in f_fm_slots()
             bool b = sl.is_bullish
-            int n0 = bin.bin_lbl.size()  // [Mark IV a] label setup ini (untuk Dim)
-            // [Step 67] tidak ada label C1 di chart (hanya di panel)
-            bool c2x = sl.is_invalid or not na(sl.c2_brk_idx)  // [Mark II c] xC2 atau protected swing diambil belakangan -> x merah
-            if not c2x  // [Mark IV h] tanda x merah dihapus: setup gagal tidak berlabel
+            int n0 = bin.bin_lbl.size()  // label setup ini (untuk Dim)
+            // tidak ada label C1 di chart (hanya di panel)
+            bool c2x = sl.is_invalid or not na(sl.c2_brk_idx)  // xC2 atau protected swing diambil belakangan -> x merah
+            if not c2x  // tanda x merah dihapus: setup gagal tidak berlabel
                 f_fm_lbl_add(keys, lbls, sl.extreme_bar_idx, sl.tracked_extreme, 'C2' + f_psp_tag(sl.htf_candle_idx) + f_smt_tag(sl, 1), b, c2x)
-            if not sl.is_invalid and na(sl.c2_brk_idx)  // [Mark II f/k] hanya x merah setelah C2 diambil (termasuk xC2)
+            if not sl.is_invalid and na(sl.c2_brk_idx)  // hanya x merah setelah C2 diambil (termasuk xC2)
                 if f_fm_ts3_on(sl)
                     f_fm_lbl_add(keys, lbls, sl.c3_o_idx + 1, b ? sl.ts3.bot : sl.ts3.top, 'C3' + f_psp_tag(sl.c3_o_idx) + f_smt_tag(sl, 2), b, false)
                 else
@@ -2027,13 +2027,13 @@ f_fm_draw_pane_labels() =>
         for sl in f_fm_slots()
             for k = 0 to 3
                 int oi = k == 0 ? sl.swept_o_idx : k == 1 ? sl.htf_candle_idx : k == 2 ? sl.c3_o_idx : sl.c4_o_idx
-                bool has_stage = (sl.is_invalid or not na(sl.c2_brk_idx)) ? false : k < 2 or (not sl.is_invalid and na(sl.c2_brk_idx) and (k == 2 ? not na(sl.c3_ext) : not na(sl.c4_ext)))  // [Mark II f] tanpa C3 / C4 setelah C2 diambil
+                bool has_stage = (sl.is_invalid or not na(sl.c2_brk_idx)) ? false : k < 2 or (not sl.is_invalid and na(sl.c2_brk_idx) and (k == 2 ? not na(sl.c3_ext) : not na(sl.c4_ext)))  // tanpa C3 / C4 setelah C2 diambil
                 if has_stage and not na(oi)
-                    bool c2x = k == 1 and (sl.is_invalid or not na(sl.c2_brk_idx))  // [Mark II c] x merah menggantikan C2
+                    bool c2x = k == 1 and (sl.is_invalid or not na(sl.c2_brk_idx))  // x merah menggantikan C2
                     bool inv = c2x or (k == 2 ? (sl.is_invalid or sl.is_void) : k == 3 ? sl.c4_invalid : false)
                     for c in htf_1_candles
                         if c.o_idx == oi and not na(c.wick_x)
-                            // [Mark II bj] panel: label C polos; PSP / SMT jadi tag terpisah di sisi wick yang berlawanan
+                            // panel: label C polos; PSP / SMT jadi tag terpisah di sisi wick yang berlawanan
                             bin.bin_lbl.push(f_fm_lbl(c.wick_x, sl.is_bullish ? c.l : c.h, 'C' + str.tostring(k + 1), sl.is_bullish, inv))
                             bool t_psp = k > 0 and not c2x and f_psp_tag(oi, true) != ''
                             bool t_smt = k > 0 and not c2x and f_smt_tag(sl, k, true) != ''
@@ -2044,7 +2044,7 @@ f_fm_draw_pane_labels() =>
                                 tagged.push(oi)
                             break
     tagged
-// [Step 14] PSP di atas wick candle panel HTF1 (dilewati bila label C sudah berbunyi +PSP)
+// PSP di atas wick candle panel HTF1 (dilewati bila label C sudah berbunyi +PSP)
 f_draw_pane_psp(array<int> tagged) =>
     if psp_on and psp_pane and htf1_cfg.show and htf_1_candles.size() > 0
         for c in htf_1_candles
@@ -2070,7 +2070,7 @@ f_pe_dup() =>
 f_fm_draw_eq() =>
     if fm_eq_show and fm_eq_where != 'Pane'
         for sl in f_fm_slots()
-            if not sl.is_invalid and not sl.is_void and na(sl.c2_brk_idx)  // [Mark II d] tidak ada Previous EQ setelah C2 diambil
+            if not sl.is_invalid and not sl.is_void and na(sl.c2_brk_idx)  // tidak ada Previous EQ setelah C2 diambil
                 if not na(sl.c2_mid) and not na(sl.c3_o_idx)
                     int x2 = na(sl.c4_o_idx) ? f_run_end_x() : sl.c4_o_idx
                     if x2 > sl.c3_o_idx
@@ -2091,10 +2091,10 @@ f_fm_pane_candle(int oi) =>
                 found := c
                 break
     found
-// [Step 27 / 69] Garis sweep panel (hanya bar terakhir), HTF1 dan HTF2 sama: sweep terbaru dari candle panel (sebuah candle mengambil
+// Garis sweep panel (hanya bar terakhir), HTF1 dan HTF2 sama: sweep terbaru dari candle panel (sebuah candle mengambil
 // high / low candle sebelumnya dan close kembali ke dalam; hilang setelah candle berikutnya close di luarnya), dari wick
 // yang disapu ke candle berjalan + 2 bar, label = timeframe panel. Satu garis per panel.
-f_pane_sweep(array<UDT_HTF_Candle> cs, string tfl, bool pane_on = true, bool chart_on = false) =>  // [Mark III w] chart_on: juga di chart (bar wick yang tersapu -> bar terakhir + 3)
+f_pane_sweep(array<UDT_HTF_Candle> cs, string tfl, bool pane_on = true, bool chart_on = false) =>  // chart_on: juga di chart (bar wick yang tersapu -> bar terakhir + 3)
     int n = cs.size()
     if n > 1
         UDT_HTF_Candle rc = cs.get(0)
@@ -2123,7 +2123,7 @@ f_pane_sweep(array<UDT_HTF_Candle> cs, string tfl, bool pane_on = true, bool cha
                         f_idx_ln(c1.wick_x, lvl, x2, lvl, htf_sweep_color, line.style_solid)
                         bin.bin_lbl.push(label.new(x = x2, y = lvl, text = tfl, xloc = xloc.bar_index, style = label.style_label_left, color = color.new(color.white, 100), textcolor = global_text_color, size = size.tiny, text_font_family = global_font_family))
                     int xc = hi ? c1.h_idx : c1.l_idx
-                    int xs = hi ? c2.h_idx : c2.l_idx  // [Mark IV i / j] garis chart berhenti di bar pertama yang menembus level (wick penyapu)
+                    int xs = hi ? c2.h_idx : c2.l_idx  // garis chart berhenti di bar pertama yang menembus level (wick penyapu)
                     if chart_on and not na(c2.o_idx) and not na(xc) and not na(xs) and xs >= math.max(c2.o_idx, xc + 1)
                         for b = math.max(c2.o_idx, xc + 1) to math.min(nz(xs, bar_index), bar_index)
                             int off = bar_index - b
@@ -2137,15 +2137,15 @@ f_pane_sweep(array<UDT_HTF_Candle> cs, string tfl, bool pane_on = true, bool cha
 f_draw_pane_sweeps() =>
     if pane_sweep_show and htf1_cfg.show
         f_pane_sweep(htf_1_candles, f_htf_label(actual_tf_1, false))
-    if htf2_cfg.show and h2_sweep_where != 'Off'  // [Mark III w] HTF2 Sweep: Chart / Pane / Both / Off
+    if htf2_cfg.show and h2_sweep_where != 'Off'  // HTF2 Sweep: Chart / Pane / Both / Off
         f_pane_sweep(htf_2_candles, f_htf_label(actual_tf_2, false), h2_sweep_where == 'Pane' or h2_sweep_where == 'Both', h2_sweep_where == 'Chart' or h2_sweep_where == 'Both')
     0
-// [Step 52] Panel HTF1: high dan low candle tertutup terakhir, dari wick-nya ke tepi kanan candle berjalan + 2 bar
+// Panel HTF1: high dan low candle tertutup terakhir, dari wick-nya ke tepi kanan candle berjalan + 2 bar
 // (tetap sebagai referensi juga saat candle berjalan menembusnya). Toggle Pane Sweep, warna Sweep Line.
-// [Mark II s] Session Levels (chart): belum tersapu = sampai 10 bar setelah bar terakhir, nama di kanan; tersapu = berhenti di bar penyapu, nama di ujung
+// Session Levels (chart): belum tersapu = sampai 10 bar setelah bar terakhir, nama di kanan; tersapu = berhenti di bar penyapu, nama di ujung
 f_op_st() =>
     op_style_in == 'Solid' ? line.style_solid : op_style_in == 'Dotted' ? line.style_dotted : line.style_dashed
-f_draw_wk_op() =>  // [Mark IV ab] Weekly Levels + Open Lines
+f_draw_wk_op() =>  // Weekly Levels + Open Lines
     int xe = bar_index + 10
     int back = bar_index - 4900
     if wk_on and not na(pw_h)
@@ -2164,7 +2164,7 @@ f_draw_wk_op() =>  // [Mark IV ab] Weekly Levels + Open Lines
                 bin.bin_ln.push(line.new(x1 = xx, y1 = y, x2 = xe, y2 = y, xloc = xloc.bar_index, color = global_text_color, style = f_op_st(), width = 1))
                 bin.bin_lbl.push(label.new(x = xe, y = y, text = k == 0 ? 'DO' : 'WO', xloc = xloc.bar_index, style = label.style_label_left, color = color.new(color.white, 100), textcolor = global_text_color, size = size.tiny, text_font_family = global_font_family))
     0
-f_draw_kz() =>  // [Mark IV ab] Kill Zones hari berjalan
+f_draw_kz() =>  // Kill Zones hari berjalan
     if kz_ok and not na(kz_dh)
         array<bool> on = array.from(kz_lo_on, kz_n1_on, kz_n2_on)
         for k = 0 to 2
@@ -2174,7 +2174,7 @@ f_draw_kz() =>  // [Mark IV ab] Kill Zones hari berjalan
                 bin.bin_box.push(box.new(left = w.x1, top = kz_dh, right = x2, bottom = kz_dl, xloc = xloc.bar_index, border_color = color.new(color.white, 100), border_width = 0, bgcolor = kz_col))
                 bin.bin_lbl.push(label.new(x = int(math.round((w.x1 + x2) / 2.0)), y = kz_dh, text = w.name, xloc = xloc.bar_index, style = label.style_label_down, color = color.new(color.white, 100), textcolor = global_text_color, size = size.tiny, text_font_family = global_font_family))
     0
-f_draw_ss() =>  // [Mark IV ab] tag SS di panel HTF1
+f_draw_ss() =>  // tag SS di panel HTF1
     if ss_show and smt_on and htf1_cfg.show and ss_o.size() > 0
         for c in htf_1_candles
             int q = ss_o.indexof(c.o_idx)
@@ -2187,7 +2187,7 @@ f_draw_sl() =>
         array<bool> on = array.from(sl_as_on, sl_lo_on)
         for i = 0 to 1
             SessLv r = sl_rec.get(i)
-            if on.get(i) and not na(r.h) and (na(vl_day0) or nz(r.st, -1) >= vl_day0)  // [Mark III l] hanya sesi hari berjalan
+            if on.get(i) and not na(r.h) and (na(vl_day0) or nz(r.st, -1) >= vl_day0)  // hanya sesi hari berjalan
                 for k = 0 to 1
                     float y = k == 0 ? r.h : r.l
                     int sw = k == 0 ? r.hsw : r.lsw
@@ -2196,13 +2196,13 @@ f_draw_sl() =>
                     int x2 = swept ? sw : bar_index + 10
                     if x2 > x1
                         bin.bin_ln.push(line.new(x1 = x1, y1 = y, x2 = x2, y2 = y, xloc = xloc.bar_index, color = sl_ln_col, style = swept ? sl_sw_st : sl_un_st, width = sl_width))
-                        if not swept or sl_sw_lbl  // [Mark II y] tersapu: nama di awal garis, di atas high / di bawah low
+                        if not swept or sl_sw_lbl  // tersapu: nama di awal garis, di atas high / di bawah low
                             bin.bin_lbl.push(label.new(x = swept ? x1 : x2, y = y, text = r.name, xloc = xloc.bar_index, style = swept ? (k == 0 ? label.style_label_down : label.style_label_up) : label.style_label_left, color = color.new(color.white, 100), textcolor = sl_lb_col, size = size.tiny, text_font_family = global_font_family))
     0
 f_fm_draw_pane_eq() =>
     if fm_eq_show and fm_eq_where != 'Chart' and htf1_cfg.show and htf_1_candles.size() > 0
         for sl in f_fm_slots()
-            if not sl.is_invalid and not sl.is_void and na(sl.c2_brk_idx)  // [Mark II d] tidak ada Previous EQ setelah C2 diambil
+            if not sl.is_invalid and not sl.is_void and na(sl.c2_brk_idx)  // tidak ada Previous EQ setelah C2 diambil
                 if not na(sl.c2_mid)
                     UDT_HTF_Candle pc = f_fm_pane_candle(sl.htf_candle_idx)
                     UDT_HTF_Candle nc = f_fm_pane_candle(sl.c3_o_idx)
@@ -2219,7 +2219,7 @@ f_fm_draw_pane_eq() =>
         if not na(pc) and not na(nc) and not na(pc.wick_x) and not na(nc.candle_rigth)
             f_fm_eq_ln(pc.wick_x, pe_mid, nc.candle_rigth + 2, fm_eq_color)
     0
-// [Mark II z] Expansion EQ (panel HTF1): candle ekspansi terbaru (body >= setengah range, close di luar candle sebelumnya), sampai ada close di luar EQ-nya
+// Expansion EQ (panel HTF1): candle ekspansi terbaru (body >= setengah range, close di luar candle sebelumnya), sampai ada close di luar EQ-nya
 f_draw_xeq() =>
     int n = htf_1_candles.size()
     if xeq_show and htf1_cfg.show and n > 2
@@ -2245,11 +2245,11 @@ f_draw_xeq() =>
                             alive := false
                             break
                 bool dup = i == 1 and fm_eq_show and fm_eq_where != 'Chart'
-                UDT_HTF_Candle nc = htf_1_candles.get(i - 1)  // [Mark II z2] panjang sama dengan Previous EQ: sampai candle berikutnya + 2 bar
+                UDT_HTF_Candle nc = htf_1_candles.get(i - 1)  // panjang sama dengan Previous EQ: sampai candle berikutnya + 2 bar
                 if alive and not dup and not na(c.wick_x) and not na(nc.candle_rigth)
                     f_fm_eq_ln(c.wick_x, eq, nc.candle_rigth + 2, fm_eq_color)
     0
-// [Step 51] Panel HTF2: EQ C2 melintasi C3 yang berjalan dari swing HTF2 terbaru (uji penutupan C2 sama dengan Phase, panggil setelah panel HTF2 diposisikan)
+// Panel HTF2: EQ C2 melintasi C3 yang berjalan dari swing HTF2 terbaru (uji penutupan C2 sama dengan Phase, panggil setelah panel HTF2 diposisikan)
 f_draw_pane_eq2() =>
     int sz = htf_2_candles.size()
     if fm_eq_show and fm_eq_where != 'Chart' and htf2_cfg.show and sz > 2
@@ -2263,9 +2263,9 @@ f_draw_pane_eq2() =>
             f_fm_eq_ln(c1.wick_x, f_c2_eq(b3, c1.o, c1.c, c1.h, c1.l), c0.candle_rigth + 2, fm_eq_color)
     0
 
-// [Step 11] SMT di panel HTF1: wick ke wick (C1 -> C2, C2 -> C3)
-// [Mark II ab] Garis HTF2 Candle SMT (panel HTF2)
-// [Mark II i] Garis HTF Candle SMT (panel HTF1 / HTF2): wick ke wick, warna SMT panel
+// SMT di panel HTF1: wick ke wick (C1 -> C2, C2 -> C3)
+// Garis HTF2 Candle SMT (panel HTF2)
+// Garis HTF Candle SMT (panel HTF1 / HTF2): wick ke wick, warna SMT panel
 f_hc_draw(HcMark mk, bool live = false) =>
     UDT_HTF_Candle a = f_fm_pane_candle(mk.ref_o)
     UDT_HTF_Candle b = f_fm_pane_candle(mk.cur_o)
@@ -2273,10 +2273,10 @@ f_hc_draw(HcMark mk, bool live = false) =>
         f_smt_mark(a.wick_x, mk.y1, b.wick_x, mk.y2, mk.nm, not mk.bear, true, live)
     0
 f_hc_pane(array<HcBar> hist, array<HcMark> marks, int cur_o, SmtTracker tc, SmtTracker t1, SmtTracker t2) =>
-    for mk in marks  // [Mark IV t] hanya Confirmed
+    for mk in marks  // hanya Confirmed
         f_hc_draw(mk)
     0
-f_draw_sf() =>  // [Mark IV q] SMT Fill di chart: kotak FVG (bar tengah -> bar fill) + garis solid tepi gap -> wick bar fill, warna GXV
+f_draw_sf() =>  // SMT Fill di chart: kotak FVG (bar tengah -> bar fill) + garis solid tepi gap -> wick bar fill, warna GXV
     int n = sf_evts.size()
     if sf_on and n > 0
         for k = math.max(0, n - sf_show_n) to n - 1
@@ -2285,7 +2285,7 @@ f_draw_sf() =>  // [Mark IV q] SMT Fill di chart: kotak FVG (bar tengah -> bar f
                 color c = e.bull ? sf_col_bull : sf_col_bear
                 bin.bin_box.push(box.new(left = e.x1, top = e.bt, right = e.x2, bottom = e.bb, xloc = xloc.bar_index, border_color = color.new(c, 100), border_width = 0, bgcolor = color.new(c, 85)))
                 bin.bin_ln.push(line.new(x1 = e.x1, y1 = e.y1, x2 = e.x2, y2 = e.y2, xloc = xloc.bar_index, color = c, style = line.style_solid, width = smt_line_width_input))
-    if sfp_on and htf1_cfg.show and hp_evts.size() > 0  // [Mark IV r] panel HTF1
+    if sfp_on and htf1_cfg.show and hp_evts.size() > 0  // panel HTF1
         for e in hp_evts
             UDT_HTF_Candle ca = f_fm_pane_candle(e.x1)
             UDT_HTF_Candle cb = f_fm_pane_candle(e.x2)
@@ -2297,7 +2297,7 @@ f_draw_pane_smt() =>
     if smt_on and hc_show and htf1_cfg.show and htf_1_candles.size() > 1
         f_hc_pane(hc_hist, hc_marks, hc_cur_o, smt_tc, smt_t1, smt_t2)
     if smt_on and smt_pane and htf1_cfg.show and htf_1_candles.size() > 0
-        for ls in f_smt_live()  // [Step 28] SMT C1 -> C2 yang berjalan
+        for ls in f_smt_live()  // SMT C1 -> C2 yang berjalan
             UDT_HTF_Candle a = f_fm_pane_candle(ls.swept_o_idx)
             UDT_HTF_Candle b = f_fm_pane_candle(ls.htf_candle_idx)
             if not na(a) and not na(b)
@@ -2316,7 +2316,7 @@ f_draw_pane_smt() =>
                         f_smt_mark(a.wick_x, sl.smt2_y1, b.wick_x, sl.smt2_y2, sl.smt2_sym, sl.is_bullish, true)
     0
 
-// [Mark III a] PDH / PDL / PEQ + Shade dari candle HTF3 sebelumnya (tanpa panel HTF3)
+// PDH / PDL / PEQ + Shade dari candle HTF3 sebelumnya (tanpa panel HTF3)
 f_draw_h3() =>
     if htf3_cfg.show and htf_3_candles.size() > 1
         UDT_HTF_Candle rc = htf_3_candles.get(0)
@@ -2327,13 +2327,13 @@ f_draw_h3() =>
         if h3_sh_show and rc.o_idx > bx1 and not na(pv.h) and not na(pv.l)
             f_idx_box(bx1, pv.h, rc.o_idx, pv.l, color.new(color.white, 100), pv.c > pv.o ? h3_pd_bull : h3_pd_bear)
         if h3_pd_show and rc.o_idx >= back and not na(pv.h) and not na(pv.l)
-            if h3_sep_in != 'Off'  // [Mark IV l]
+            if h3_sep_in != 'Off'
                 bin.bin_ln.push(line.new(x1 = rc.o_idx, y1 = pv.l, x2 = rc.o_idx, y2 = pv.h, xloc = xloc.bar_index, extend = extend.both, color = h3_ln_col, style = h3_sep_in == 'Dashed' ? line.style_dashed : h3_sep_in == 'Dotted' ? line.style_dotted : line.style_solid, width = h3_sep_width))
             for k = 0 to 2
                 float y = k == 0 ? pv.h : k == 1 ? pv.l : (pv.h + pv.l) / 2.0
                 string nm = pf + (k == 0 ? 'H' : k == 1 ? 'L' : 'EQ')
                 int xe = bar_index + 10
-                int xx = k == 0 ? pv.h_idx : k == 1 ? pv.l_idx : bx1  // [Mark III f] PDH / PDL start at the bar of the extreme, PEQ at the open
+                int xx = k == 0 ? pv.h_idx : k == 1 ? pv.l_idx : bx1  // PDH / PDL start at the bar of the extreme, PEQ at the open
                 int xb = na(xx) ? bx1 : math.max(xx, back)
                 if rc.o_idx > xb
                     bin.bin_ln.push(line.new(x1 = xb, y1 = y, x2 = rc.o_idx, y2 = y, xloc = xloc.bar_index, color = h3_pd_col, style = h3_pd_st, width = h3_pd_width))
@@ -2355,29 +2355,29 @@ if barstate.islast
     htf1_close_time = time_close(actual_tf_1)
     htf2_close_time = time_close(actual_tf_2)
     bin.clean_bin()
-    f_draw_fm_sweeps()  // [Step 18] sweep line (chart, setup FM)
+    f_draw_fm_sweeps()  // sweep line (chart, setup FM)
     f_fm_draw_cisd()  // [FM] Garis CISD
-    f_draw_vlines()  // [Step 7] Garis vertikal (open HTF1)
+    f_draw_vlines()  // Garis vertikal (open HTF1)
     f_fm_draw_tspot()  // [FM] T-Spot C3 / C4 (chart)
     f_fm_draw_labels()  // [FM] Label C1-C4 (chart)
     f_fm_draw_eq()  // [FM] Previous EQ (chart)
-    f_draw_smt()  // [Step 11] SMT (chart)
+    f_draw_smt()  // SMT (chart)
     float shared_htf_label_top = na
     float shared_htf_label_bottom = na
     offset = htf_sweeps_offset
     offset := f_run_htf_pane(htf_1_candles, htf1_cfg, offset, shared_htf_label_top, shared_htf_label_bottom, htf1_close_time, global_text_color, false)
     array<int> psp_tagged = f_fm_draw_pane_labels()  // [FM] Label C1-C4 (panel HTF1)
-    f_draw_pane_psp(psp_tagged)  // [Step 14] PSP (panel HTF1)
+    f_draw_pane_psp(psp_tagged)  // PSP (panel HTF1)
     f_fm_draw_pane_eq()  // [FM] Previous EQ (panel HTF1)
-    f_draw_xeq()  // [Mark II z] Expansion EQ (panel HTF1)
-    f_draw_pane_smt()  // [Step 11] SMT (panel HTF1)
-    f_draw_ss()  // [Mark IV ab] Strength Switch
-    f_draw_sf()  // [Mark IV f] SMT Fill (Mang Bob)
-    f_draw_sl()  // [Mark II s] Session Levels
-    f_draw_kz()  // [Mark IV ab] Kill Zones
-    f_draw_wk_op()  // [Mark IV ab] Weekly Levels + Open Lines
-    f_draw_htf1_open()  // [Step 45] HTF Open (chart -> panel HTF1)
-    if pane_sep_in != 'Off' and htf1_cfg.show and htf2_cfg.show and htf_1_candles.size() > 0 and htf_2_candles.size() > 0  // [Mark IV aa] celah HTF1 -> HTF2 dibuat genap: separator tepat di tengah (seperti Po3)
+    f_draw_xeq()  // Expansion EQ (panel HTF1)
+    f_draw_pane_smt()  // SMT (panel HTF1)
+    f_draw_ss()  // Strength Switch
+    f_draw_sf()  // SMT Fill (Mang Bob)
+    f_draw_sl()  // Session Levels
+    f_draw_kz()  // Kill Zones
+    f_draw_wk_op()  // Weekly Levels + Open Lines
+    f_draw_htf1_open()  // HTF Open (chart -> panel HTF1)
+    if pane_sep_in != 'Off' and htf1_cfg.show and htf2_cfg.show and htf_1_candles.size() > 0 and htf_2_candles.size() > 0  // celah HTF1 -> HTF2 dibuat genap: separator tepat di tengah (seperti Po3)
         int r1p = na
         for c in htf_1_candles
             r1p := na(r1p) ? c.candle_rigth : math.max(r1p, c.candle_rigth)
@@ -2388,7 +2388,7 @@ if barstate.islast
         if not na(r1p) and not na(l2p) and (l2p - r1p) % 2 != 0
             offset += 1
     offset := f_run_htf_pane(htf_2_candles, htf2_cfg, offset, shared_htf_label_top, shared_htf_label_bottom, htf2_close_time, global_text_color, false)
-    if pane_sep_in != 'Off' and htf1_cfg.show and htf2_cfg.show and htf_1_candles.size() > 0 and htf_2_candles.size() > 0  // [Mark IV u] pemisah panel HTF1 / HTF2
+    if pane_sep_in != 'Off' and htf1_cfg.show and htf2_cfg.show and htf_1_candles.size() > 0 and htf_2_candles.size() > 0  // pemisah panel HTF1 / HTF2
         int r1 = na
         int l2 = na
         float ph = na
@@ -2402,13 +2402,13 @@ if barstate.islast
             ph := math.max(ph, c.h)
             pl := math.min(pl, c.l)
         if not na(r1) and not na(l2) and l2 > r1 and not na(ph)
-            int xs = r1 + int((l2 - r1) / 2)  // [Mark IV w] setinggi candle panel (low terendah -> high tertinggi kedua panel)
+            int xs = r1 + int((l2 - r1) / 2)  // setinggi candle panel (low terendah -> high tertinggi kedua panel)
             bin.bin_ln.push(line.new(x1 = xs, y1 = pl, x2 = xs, y2 = ph, xloc = xloc.bar_index, color = global_text_color, style = pane_sep_in == 'Dashed' ? line.style_dashed : pane_sep_in == 'Dotted' ? line.style_dotted : line.style_solid, width = 1))
-    f_draw_pane_sweeps()  // [Step 27] garis sweep panel (HTF1 dari FM, HTF2 terbaru)
-    f_draw_pane_eq2()  // [Step 51] EQ C2 di panel HTF2
-    f_draw_h3()  // [Mark III a] PDH / PDL / PEQ + Shade (tanpa panel HTF3)
+    f_draw_pane_sweeps()  // garis sweep panel (HTF1 dari FM, HTF2 terbaru)
+    f_draw_pane_eq2()  // EQ C2 di panel HTF2
+    f_draw_h3()  // PDH / PDL / PEQ + Shade (tanpa panel HTF3)
 
-// [Step 21] Status Bar: XAUUSD, XAGUSD, XAUGBP  |  5M-1H  |  PD XAUUSD↑ XAGUSD– XAUGBP↕
+// Status Bar: XAUUSD, XAGUSD, XAUGBP  |  5M-1H  |  PD XAUUSD↑ XAGUSD– XAUGBP↕
 var table sb_tbl = table.new(sb_pos, 1, 1, bgcolor = na, frame_width = 0, border_width = 0)
 if barstate.islast
     string sb_txt = ''
@@ -2418,11 +2418,11 @@ if barstate.islast
         if sb_sym
             array<string> nms = array.from(syminfo.ticker)
             if smt_sym1_resolved != ''
-                nms.push(smt_sym1_ticker + (smt_data_on and na(smt_s1_c) ? ' (no data)' : ''))  // [Mark II v] request simbol tidak mengembalikan apa pun di bar ini
+                nms.push(smt_sym1_ticker + (smt_data_on and na(smt_s1_c) ? ' (no data)' : ''))  // request simbol tidak mengembalikan apa pun di bar ini
             if u2
                 nms.push(smt_sym2_ticker + (smt_data_on and na(smt_s2_c) ? ' (no data)' : ''))
             segs.push(nms.join(', '))
-        if bias_show  // [Mark IV a]
+        if bias_show
             segs.push('Bias ' + (bias_dir > 0 ? '↑' : bias_dir < 0 ? '↓' : '–') + ' ' + bias_why + (bias_dir != 0 and not bias_live ? ' (x)' : ''))
         string sq = f_seq_txt()
         if sq != ''
