@@ -1,0 +1,114 @@
+RIWAYAT VERSI - Mark v.2 (TradingView Pine v6)
+File indikator: Mark_v2.pine
+Urutan: terbaru di atas. Huruf setelah nomor versi = urutan revisi (a, b, c ... z, aa, ab).
+
+=== Mark IV, Mark III, Mark II bj-bp ===
+[Mark IV ab] Ditambah: Weekly Levels (PW-H / PW-L / PW-EQ), Open Lines DO / WO (18:00 NY default, Midnight NY, Chart), Strength Switch (tag SS di panel HTF1), Kill Zones (London 02-04, NY 07-10, NY 10-12, hari berjalan).
+[Mark IV aa] Default = pengaturan pengguna (HTF1 4 candle, HTF2 6H, jarak 18 / 8, Vertical Lines Off, CISD width 1, PD level abu #636363 dotted / current solid, Shade off, Daily Separator dotted, Pane Separator Off). Pane Separator simetris: celah HTF1 -> HTF2 dibuat genap, garis tepat di tengah.
+[Mark IV z] Simbol ◌ PSP satu ukuran lebih besar dari Text Size PSP.
+[Mark IV y] Posisi ◌ PSP menurut arah: candle panel bullish (PSP bearish) di atas high, candle bearish (PSP bullish) di bawah low.
+[Mark IV x] Simbol PSP di panel HTF1: ◌ (lingkaran putus-putus) di bawah low candle.
+[Mark IV w] Pane Separator setinggi candle panel (low terendah sampai high tertinggi HTF1 + HTF2), tidak lagi memanjang penuh.
+[Mark IV v] Warna default candle panel: body putih / abu muda, border abu / abu tua, wick abu.
+[Mark IV u] Pane Separator (Solid / Dashed / Dotted / Off): garis vertikal di antara panel HTF1 dan HTF2, warna Global Text Color.
+[Mark IV t] Bersih-bersih. Kode mati dihapus: C3 closure (C3c), cek relevant swing (rs_ok), Custom Daily Open, simbol SMT ke-3, tracker p3, konstanta label HTF / C1-C4 / Text Offset. Fitur dihapus: Candle SMT HTF2 (+ Cleanup), mode Live (Live / Confirmed Lines, Live Candle SMT / PSP, Live Color), Symbol Data = HTF1 (tetap Chart), opsi Tags (ikut C-Labels), Previous EQ: Draw On (tetap Both). Cadangan: Mark_v2_backup_IVs.pine.
+[Mark IV s] SMT Fill panel HTF1: hanya garis (kotak gap sudah digambar oleh Pane FVG).
+[Mark IV r] SMT Fill juga di panel HTF1 (Chart / Pane / Both): 3 tipe yang sama pada candle HTF1 tertutup, kotak + garis seperti di chart.
+[Mark IV q] SMT Fill ditulis ulang sesuai gambar Gareth (3 tipe) / GXV: dinilai per bar di timeframe chart, sentuhan pertama ke FVG terakhir di satu aset saja; hanya di chart (kotak + garis). Penilaian saat candle HTF1 close dan garis di panel HTF1 dihapus.
+[Mark IV p] Teks diagnosa SMT Fill di status bar dihapus.
+[Mark IV o] Bug sentuhan FVG LTF diperbaiki: perbandingan dengan nilai kosong (na) selalu false, jadi sentuhan tidak pernah tercatat sejak IV g.
+[Mark IV n] SMT Fill: sentuhan = wick masuk ke gap, termasuk yang menembus seluruh gap dalam satu bar. Status bar sementara: SF gap / touch chart-simbol / fill (diagnosa).
+[Mark IV m] SMT Fill dilonggarkan (Mang Bob): saat candle HTF1 close, satu aset menyentuh FVG LTF terakhirnya dan aset lain tidak menyentuh FVG-nya (tanpa FVG: aset lain tidak mengambil low / high C1). Syarat SMT C1 -> C2 dihapus.
+[Mark IV l] Opsi Separator (warna / Solid / Dashed / Dotted / Off / lebar) untuk garis pemisah harian. Menu dirapikan (urutan grup: General, Setup Profile, HTF Candles, Setup Customisation, Bias & Sequence, Previous HTF Levels, Liquidity, Asset Correlation, SMT Detection, HTF PSP, Info Table, Performance; Session Levels: Lines / Labels / Width satu baris).
+[Mark IV k] Dihapus: POI HTF2 (Tag / Zone, tanda ◆) dan Session Levels NY AM / NY PM (tinggal Asia dan London).
+[Mark IV j] HTF2 Sweep di chart: garis berhenti di bar pertama yang menembus level (bukan extreme candle penyapu).
+[Mark IV i] HTF2 Sweep di chart: garis dari high / low yang tersapu sampai wick candle penyapu saja; label tetap di awal garis (high = di atas, low = di bawah).
+[Mark IV h] Tanda x merah (C2 gagal / protected swing diambil) dihapus: label setup gagal tidak digambar di chart maupun panel HTF1.
+[Mark IV g] SMT Fill: kotak = FVG LTF (timeframe chart) terakhir per arah per aset, seperti GXV (bukan FVG HTF1 yang besar); garis dari tepi gap ke wick penyentuh di C2. Simbol SMT ikut dinilai hanya bila Symbol Data = Chart.
+[Mark IV f] SMT Fill versi Mang Bob menggantikan FVG SMT Fill chart dan pane: SMT candle HTF1 (C1 -> C2) saat wick C2 salah satu aset masuk ke FVG HTF1 miliknya; kotak FVG + garis solid warna GXV. Tanpa request tambahan, tanpa pemantauan per bar.
+[Mark IV d] FVG SMT Fill (Chart / LTF) kembali: toggle sendiri (default off), garis solid, Show default 1. Panel tetap lewat FVG SMT Fill = Pane.
+[Mark IV c] Sweep Line chart: sweep live (C2 masih berjalan) tidak digambar; garis baru muncul setelah C2 close dan sah.
+[Mark IV b] Sweep Line chart (setup FM): tidak digambar lagi untuk setup gagal (xC2 / C2 diambil = ✕, atau void).
+[Mark IV a] Grup baru BIAS & SEQUENCE (SOP): Bias Engine harian (Exp / Rev / Inside + cek PD-EQ, filter Off / Dim / Hide) dan Sequence 4H (Reversal / Continuation / Aligned + manip -> cont) di status bar.
+[Mark III z] HTF2 Sweep di chart: garis solid, panjang seperti sweep HTF1 (level tersapu -> open candle sesudah penyapu).
+[Mark III y] Dihapus: DXY Auto Pair, pasangan tetap HTF1 Fractal (3m-30m ... 1D-1W), Open Lines, Early CISD, SMT Chart Line, PSP Pane Symbol, FVG SMT Fill mode Chart (tinggal Pane / Off). Cadangan: Mark_v2_backup_IIIx.pine.
+[Mark III x] HTF2 Sweep di chart: garis berhenti di bar penyapu, label timeframe di awal garis (seperti Session Levels tersapu).
+[Mark III w] Opsi HTF2 Sweep (Chart / Pane / Both / Off): sweep HTF2 terbaru juga di chart, garis putus-putus dari bar high / low yang tersapu.
+[Mark III v] Label SMT Fill (+F / -F) tanpa nama pair.
+[Mark III u] Opsi IFVG (Area Sweep) dan PSP Direction Colors dihapus.
+[Mark III t] FVG SMT Fill: opsi Show (Chart) default 1 = hanya fill terakhir di chart (LTF); panel HTF1 / HTF2 tetap 10 terakhir. Max Gaps = jumlah gap yang dilacak.
+[Mark III s] POI HTF2 = Off / Tag / Zone / Both (default Tag): C2◆ bila extreme C2 di dalam POI HTF2 / Daily (tooltip = nama POI); Zone = POI HTF2 terdekat di atas / bawah harga di chart.
+[Mark III r] FVG SMT Fill: satu fill per bar (chart) / per candle panel per arah; bila beberapa gap terisi bersamaan, disimpan gap terdekat ke harga.
+[Mark III q] SMT Fill lama (C3 FVG -> C4) dihapus. FVG SMT Fill = Chart / Pane / Both / Off; Pane = FVG 3 candle panel HTF1 / HTF2.
+[Mark III p] Symbol Data default = Chart (candle pembanding sejajar, seperti GXV). Opsi baru FVG SMT Fill (gaya GXV, default off, maks 10 gap).
+[Mark III o] Vertical Lines jadi satu pilihan: Line + Time / Time only / Line only / Off.
+[Mark III n] HTF2 Sync HTF1 disamakan persis dengan Po3: tambah 90m→6H, dan 1M→1W (Po3 di chart D menampilkan 1M / 1W).
+[Mark III m] Candle SMT di chart (garis kuning) memakai candle HTF2, seperti HTF SMT Po3 ('4h'). Candle SMT HTF1 hanya di panel HTF1. Cadangan sebelum perubahan: Mark_v2_backup_IIIl.pine.
+[Mark III l] Session Levels hanya untuk hari berjalan: sesi dari hari sebelumnya (dan garisnya) tidak digambar.
+[Mark III k] Pairing MD ditambah 1m→15m (dengan HTF2 Sync HTF1: 15m→1H, sama dengan Po3).
+[Mark III a] Panel HTF3 dihapus. Tersisa hanya PDH / PDL / PDEQ + Shade (pilihan timeframe 4H / 7H / Daily / Weekly): tanpa candle panel, Open / High / Low, OHLC Price, Stage, atau jumlah Candles.
+[Mark II bp] PD-H / PD-L / PD-EQ: garis solid (atas / bawah / tengah) di area shade, dotted di hari berjalan (opsi 'Current Day'), nama sejajar dengan label Session Levels (bar_index + 10).
+[Mark II bo] PD-H / PD-L / PD-EQ: pilihan Style / Width / Text sendiri; garis sampai candle HTF3 berjalan + 2 bar, nama setelah ujung garis.
+[Mark II bn] Mode pairing HTF1 baru 'MD': 3m→30m, 5m→1H, 15m→4H, 30m→4H, 1H→1D, 4H→1W, 1D→1M.
+[Mark II bm] Garis vertikal: hari berjalan + satu garis terakhir dari hari sebelumnya (dengan label jamnya).
+[Mark II bl] Garis vertikal (open HTF1) hanya untuk hari berjalan; garis hari sebelumnya hilang saat hari baru dibuka (HTF1 >= D tetap semua).
+[Mark II bk] HTF3 bisa 4H / 7H / Daily / Weekly. Pada 4H / 7H: PDH / PDL / PEQ menjadi P4H-H / P4H-L (P7H-H / P7H-L) dari candle sebelumnya, shade dan Stage dihitung per candle 4H / 7H. Label jam vertikal dan xC2 pagi tetap per hari.
+[Mark II bj] Opsi baru 'Tags (PSP / SMT)' = Chart / Pane / Both / Off di SETUP CUSTOMISATION (tag terpisah dari C-Labels). Panel HTF1: label C1-C4 polos; PSP / SMT ditulis sebagai tag terpisah (PSP, SMT, PSP+SMT) di sisi wick yang berlawanan dari label C. Chart tetap C2+PSP+SMT.
+
+=== Mark II ===
+[Mark II bi] Kode mati dibuang (sisa status bar lama, FmSetSeriesRange / body_hi-lo, smt_calc_bars, f_smt_style); Key Levels (-TF / +TF) dihapus; riwayat versi dipindah ke dokumen terpisah.
+[Mark II bh] PSP: satu pilihan Chart / Pane / Both / Off (menggantikan Show PSP, Tag +PSP, Show on HTF1 Pane), seperti C-Labels dan SMT.
+[Mark II bg] Menu ditata ulang mengikuti Po3: GENERAL, SETUP PROFILE, HTF CANDLES, HTF3, SETUP CUSTOMISATION (HTF 1), LIQUIDITY, INFO TABLE, ASSET CORRELATION, SMT DETECTION, HTF PSP, PERFORMANCE; tiap baris fitur = warna - toggle - gaya - lebar di grup fiturnya. Logika tidak berubah.
+[Mark II bf] '+SMT' berlanjut ke C3 (SMT C2 -> C3) dan C4 (HTF Candle SMT Confirmed pada candle C4, searah setup; butuh SMT = Pane / Both).
+[Mark II be] Label C2 membawa '+SMT' bila ada SMT C1 -> C2 pada setup itu (urutan C2+PSP+SMT), di chart dan panel HTF1.
+[Mark II bd] Penanda xC2 pagi hari (18:00-10:00 NY): "xC2" di chart saat C3 mengambil extreme C2 (dengan atau tanpa CISD). Dari Replay 3 bulan: setengah xC2 jatuh di hari trend, jadi ini peringatan hari Expansion ke arah tembusan. Hanya hari berjalan.
+[Mark II bc] Target Stage HTF3 = origin kaki kiri (bukan PDL / PDH lagi): low terendah (MMSM) / high tertinggi (MMBM) dari 3 candle HTF1 sebelum bar SMR, dihitung ulang tiap sweep lebih dalam. 50% dan Delivered diukur ke origin itu.
+[Mark II bb] Label fase HTF3 diganti label Stage MMXM: Inside / SMR / 50% / Stage 2 / Delivered / Expansion. f_h3_cisd dihapus.
+[Mark II ba] Fase HTF3 tanpa 'Failed': extreme baru setelah Distributing = sweep yang lebih dalam -> kembali ke Manipulating (extreme diperbarui).
+[Mark II az] Label Phase HTF3 hanya untuk candle berjalan (hari / minggu ini).
+[Mark II ay] Label jam di garis vertikal hanya untuk hari berjalan; garis vertikal hari sebelumnya tetap, tanpa jam.
+[Mark II ax] HTF3: garis pemisah vertikal di open candle berjalan dan kotak shade range candle sebelumnya, warna menurut arah candle itu.
+[Mark II aw] PDH / PDL gaya Session Levels dihapus. Diganti PDH / PDL / PEQ dari candle HTF3 sebelumnya (PWH / PWL / PEQ di Weekly).
+[Mark II av] 2nd Stage (garis 50% SMR -> PDH / PDL / C1 + label 2S) dihapus.
+[Mark II as] V-Shape (panah C2 rejection + C3 ekspansi) dihapus; penanda IFVG (Area Sweep) tetap.
+[Mark II ar] IFVG (Area Sweep): segitiga kecil di candle yang meng-invert FVG di sekitar extreme C2.
+[Mark II aq] Strength Switch (SS) dihapus. f_psp_div tetap dipakai PSP.
+[Mark II ap] Semua baris warna / gaya / lebar dikumpulkan di satu grup 'Color Customize'.
+[Mark II ao] Menu: tiap fitur satu baris: warna - toggle - gaya garis - lebar.
+[Mark II an] Menu disederhanakan: tiap fitur hanya toggle + satu pilihan utama; warna, ukuran teks, gaya garis, dan lebar jadi tetap. 157 input -> 64.
+[Mark II am] SMT Fill dihapus sementara; FVG panel kembali tampil normal.
+[Mark II al] Label waktu open di bawah candle panel HTF2 (7H / 4H / 6H) dan toggle HTF2 Open Time dihapus.
+[Mark II ak] Dihapus sementara: EQ HTF3, HTF2 PSP, Daily Open, Weekly Open.
+[Mark II aj] Tag 2S (Two-Stage) dihapus. SMT 'Live / Confirmed Lines' (gaya garis Live dashed, Confirmed solid). HTF3 PDH / PDL gaya Session Levels. V-Shape. Menu dirapikan.
+[Mark II ai] HTF2 = 4H / 6H: waktu open ditulis 2 digit (18 22 02 06); 7H tetap HH:mm.
+[Mark II ah] Garis EQ HTF3 berlabel '0.5 D' / '0.5 W', diwarnai menurut candle pemilik EQ.
+[Mark II ag] Waktu open HTF2 dalam satu baris di bawah low terendah panel HTF2; toggle HTF2 Open Time.
+[Mark II af] Panel HTF3 (Daily / Weekly): candle, garis open / high / low + harga OHLC, EQ, dan pembacaan fase per candle menurut Mang Bob / Gareth.
+[Mark II ae] Time in Body dibuang; semua default input disesuaikan dengan screenshot referensi pengguna.
+[Mark II ad] HTF2 = 4H atau 6H: candle panel menampilkan waktu open New York di bawah candle.
+[Mark II ac] Time in Body (dibuang lagi di ae).
+[Mark II ab] Candle SMT HTF2 (toggle, default off): HTF Candle SMT di panel HTF2.
+[Mark II aa] Key Levels dari Mark I kembali (-TF / +TF); Pairing Range (2D) dibuang.
+[Mark II z2] Expansion EQ digambar seperti Previous EQ.
+[Mark II z] Expansion EQ di panel HTF1: EQ dari candle ekspansi terbaru, dipertahankan sampai ada close di luarnya.
+[Mark II y] Session Levels: nama level yang tersapu di awal garisnya; Swept Labels aktif secara default.
+[Mark II x] Session Levels: level yang tersapu tanpa nama secara default (toggle Swept Labels).
+[Mark II w] Symbol Data = HTF1: simbol SMT di-request pada timeframe HTF1 agar Bar Replay menyimpan SMT / PSP jauh ke belakang.
+[Mark II v] Status bar: '(no data)' setelah simbol SMT yang request-nya kosong di bar terakhir.
+[Mark II u] Request simbol SMT tanpa calc_bars_count.
+[Mark II t] Strength Switch 'SS' di panel HTF1; label PSP diwarnai menurut arah.
+[Mark II s] Session Levels: high / low sesi Asia, London, NY AM dan NY PM terakhir; tersapu = berhenti di bar sweep.
+[Mark II p/q] Pairing Range (2D): -R / +R = high / low 2 hari trading NY terakhir.
+[Mark II o] PO3 A / M / D dibuang; candle panel 7H menampilkan waktu open New York.
+[Mark II m] SMT Fill punya baris sendiri: toggle, warna, gaya garis, lebar.
+[Mark II l] SMT Fill di panel HTF1: SMT antara dua candle panel berurutan di dalam FVG panel yang masih hidup.
+[Mark II k] xC2: C3 merah ikut disembunyikan; warna default Vertical Lines hitam opacity 29%.
+[Mark II j] SMT = Chart / Pane / Both / Off; simbol Second SMT opsional; satu simbol -> label SMT, dua -> nama pasangan.
+[Mark II i] HTF Candle SMT kembali untuk satu simbol SMT: panel HTF1 (dan HTF2), Live / Confirmed, Lookback, Cap.
+[Mark II g] Waktu garis vertikal HH:mm (18:00, bukan 18).
+[Mark II d/e] Setelah C2 diambil belakangan, label C3 / C4, IC-CISD, kotak T-Spot dan Previous EQ dari setup itu disembunyikan.
+[Mark II c] Label C2 dari setup tidak valid = x merah: xC2 saat C3, atau wick yang kemudian mengambil extreme C2.
+[Mark II b] Opsi HTF1 Fractal = FM memakai pairing 1m->15m, 3m->15m, 5m->1H, 15m->4H, 30m->4H, 1H->7H, D->W, M->3M.
+[Mark II] (2026-11-21) Mark I v1 dipangkas ke inti yang dipakai bersama TTrades (Fractal Model), Gareth (GxT) dan Mang Bob: candle HTF menyapu candle sebelumnya lalu close kembali ke dalam, candle berikutnya yang ditradingkan, dikonfirmasi CISD. Dipertahankan: panel HTF1 + HTF2, mesin FM CISD (C2 / C3, Display Cap, sweep line, label C, Previous EQ, T-Spot, IC-CISD), FM SMT satu simbol, PSP, Vertical Lines, HTF Open, status bar. Dibuang dari Mark I: Formation Liquidity, Key FVG + SMT Fill, HTF Candle SMT, Strength Switch, simbol SMT 2 dan 3, Key Levels, MMXM, Daily 50%.
+
+Riwayat sebelum Mark II: Mark I v1 (step 1-72).
