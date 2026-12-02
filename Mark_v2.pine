@@ -1,6 +1,6 @@
 // This Pine Script® code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
 // © Gregorius_XV & cdikici71
-// Mark II = Fractal Model (TTrades / Gareth / Mang Bob) + HTF panes + Stage MMXM HTF3.
+// Mark II = Fractal Model (TTrades / Gareth / Macrocircle) + HTF panes + Stage MMXM HTF3.
 
 //@version=6
 indicator("Mark v.2", overlay=true, max_lines_count=500, max_labels_count=500, max_boxes_count=500, max_bars_back=5000)
