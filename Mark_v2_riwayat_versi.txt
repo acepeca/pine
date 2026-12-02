@@ -3,6 +3,7 @@ File indikator: Mark_v2.pine
 Urutan: terbaru di atas. Huruf setelah nomor versi = urutan revisi (a, b, c ... z, aa, ab).
 
 === Mark IV, Mark III, Mark II bj-bp ===
+[Mark IV ac] Kill Zones: tinggi arsiran = high / low di dalam jendela itu saja (seperti FX4Model), bukan range hari.
 [Mark IV ab] Ditambah: Weekly Levels (PW-H / PW-L / PW-EQ), Open Lines DO / WO (18:00 NY default, Midnight NY, Chart), Strength Switch (tag SS di panel HTF1), Kill Zones (London 02-04, NY 07-10, NY 10-12, hari berjalan).
 [Mark IV aa] Default = pengaturan pengguna (HTF1 4 candle, HTF2 6H, jarak 18 / 8, Vertical Lines Off, CISD width 1, PD level abu #636363 dotted / current solid, Shade off, Daily Separator dotted, Pane Separator Off). Pane Separator simetris: celah HTF1 -> HTF2 dibuat genap, garis tepat di tengah.
 [Mark IV z] Simbol ◌ PSP satu ukuran lebih besar dari Text Size PSP.

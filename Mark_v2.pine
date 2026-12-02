@@ -145,7 +145,7 @@ sl_width = input.int(1, 'Width', minval = 1, maxval = 4, inline = 'slc', group =
 sl_un_in = input.string('Solid', 'Unswept Lines', options = ['Solid', 'Dashed', 'Dotted'], inline = 'sls', group = gLiq)
 sl_sw_in = input.string('Dashed', 'Swept Lines', options = ['Solid', 'Dashed', 'Dotted'], inline = 'sls', group = gLiq)
 kz_col = input.color(color.new(#9e9e9e, 90), '', inline = 'kz', group = gLiq)
-kz_show = input.bool(true, 'Kill Zones', inline = 'kz', group = gLiq, tooltip = 'Light shade over the entry windows of the running day (New York time): London 02:00-04:00, NY 07:00-10:00, NY 10:00-12:00, from the day low to the day high, name above. Intraday charts up to 1H.')
+kz_show = input.bool(true, 'Kill Zones', inline = 'kz', group = gLiq, tooltip = 'Light shade over the entry windows of the running day (New York time): London 02:00-04:00, NY 07:00-10:00, NY 10:00-12:00, from the low to the high inside that window, name above. Intraday charts up to 1H.')
 kz_lo_on = input.bool(true, 'London 02-04', inline = 'kz2', group = gLiq, active = kz_show)
 kz_n1_on = input.bool(true, 'NY 07-10', inline = 'kz2', group = gLiq, active = kz_show)
 kz_n2_on = input.bool(true, 'NY 10-12', inline = 'kz2', group = gLiq, active = kz_show)
@@ -1762,28 +1762,26 @@ type KzWin
     string name
     int x1 = na
     int x2 = na
+    float h = na  // high / low di dalam jendela
+    float l = na
 var array<KzWin> kz_rec = array.from(KzWin.new('London KZ'), KzWin.new('NY KZ 07-10'), KzWin.new('NY KZ 10-12'))
 bool kz_ok = kz_show and timeframe.isintraday and tf_sec <= 3600
 bool kz_in0 = not na(time(timeframe.period, '0200-0400', 'America/New_York'))
 bool kz_in1 = not na(time(timeframe.period, '0700-1000', 'America/New_York'))
 bool kz_in2 = not na(time(timeframe.period, '1000-1200', 'America/New_York'))
-var float kz_dh = na
-var float kz_dl = na
 if kz_ok
-    if timeframe.change('D') or na(kz_dh)
-        kz_dh := high
-        kz_dl := low
-    else
-        kz_dh := math.max(kz_dh, high)
-        kz_dl := math.min(kz_dl, low)
     for k = 0 to 2
         bool inz = k == 0 ? kz_in0 : k == 1 ? kz_in1 : kz_in2
         bool inp = k == 0 ? kz_in0[1] : k == 1 ? kz_in1[1] : kz_in2[1]
         KzWin w = kz_rec.get(k)
         if inz and not inp
             w.x1 := bar_index
+            w.h := high
+            w.l := low
         if inz
             w.x2 := bar_index
+            w.h := math.max(nz(w.h, high), high)
+            w.l := math.min(nz(w.l, low), low)
 
 // Setup live digambar? C2 yang berkembang setelah sweep kembali ke dalam, atau C3.
 f_fm_live_shown(FmSetup s) =>
@@ -2165,14 +2163,14 @@ f_draw_wk_op() =>  // Weekly Levels + Open Lines
                 bin.bin_lbl.push(label.new(x = xe, y = y, text = k == 0 ? 'DO' : 'WO', xloc = xloc.bar_index, style = label.style_label_left, color = color.new(color.white, 100), textcolor = global_text_color, size = size.tiny, text_font_family = global_font_family))
     0
 f_draw_kz() =>  // Kill Zones hari berjalan
-    if kz_ok and not na(kz_dh)
+    if kz_ok
         array<bool> on = array.from(kz_lo_on, kz_n1_on, kz_n2_on)
         for k = 0 to 2
             KzWin w = kz_rec.get(k)
-            if on.get(k) and not na(w.x1) and (na(vl_day0) or w.x1 >= vl_day0)
+            if on.get(k) and not na(w.x1) and not na(w.h) and (na(vl_day0) or w.x1 >= vl_day0)
                 int x2 = math.max(nz(w.x2, w.x1), w.x1) + 1
-                bin.bin_box.push(box.new(left = w.x1, top = kz_dh, right = x2, bottom = kz_dl, xloc = xloc.bar_index, border_color = color.new(color.white, 100), border_width = 0, bgcolor = kz_col))
-                bin.bin_lbl.push(label.new(x = int(math.round((w.x1 + x2) / 2.0)), y = kz_dh, text = w.name, xloc = xloc.bar_index, style = label.style_label_down, color = color.new(color.white, 100), textcolor = global_text_color, size = size.tiny, text_font_family = global_font_family))
+                bin.bin_box.push(box.new(left = w.x1, top = w.h, right = x2, bottom = w.l, xloc = xloc.bar_index, border_color = color.new(color.white, 100), border_width = 0, bgcolor = kz_col))
+                bin.bin_lbl.push(label.new(x = int(math.round((w.x1 + x2) / 2.0)), y = w.h, text = w.name, xloc = xloc.bar_index, style = label.style_label_down, color = color.new(color.white, 100), textcolor = global_text_color, size = size.tiny, text_font_family = global_font_family))
     0
 f_draw_ss() =>  // tag SS di panel HTF1
     if ss_show and smt_on and htf1_cfg.show and ss_o.size() > 0
