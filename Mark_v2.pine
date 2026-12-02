@@ -89,7 +89,7 @@ xeq_show = input.bool(true, 'Expansion EQ (HTF1 Pane)', inline = 'XEQ', group = 
 pane_sep_in = input.string('Off', 'Pane Separator', options = ['Solid', 'Dashed', 'Dotted', 'Off'], group = gCand, tooltip = 'Vertical line between the HTF1 and HTF2 panes, in the Global Text Color.')
 gl_col_bull = input.color(#2962ff, '', inline = 'gl', group = gCand)
 gl_col_bear = input.color(#cd0030, '', inline = 'gl', group = gCand)
-gl_show = input.bool(true, 'HTF Gap Lines', inline = 'gl', group = gCand, tooltip = 'The FVG of the HTF1 and HTF2 pane candles projected on the chart: two lines (the gap edges), each from the chart bar where that high / low formed, to 6 bars past the last bar, number 1 (HTF1) or 2 (HTF2) at the end. Per HTF only the unmitigated gap nearest to price is shown; once price trades into it, it is gone and the next nearest appears; a new gap appears when it forms. Colour by direction (bullish / bearish gap).')
+gl_show = input.bool(true, 'HTF Gap Lines', inline = 'gl', group = gCand, tooltip = 'The FVG of the HTF1 and HTF2 pane candles projected on the chart: two lines (the gap edges), each from the chart bar where that high / low formed, to 6 bars past the last bar, number 1 (HTF1) or 2 (HTF2) at the end. Only gaps drawn in the pane (Pane FVG on, its candles still in the pane); per HTF only the unmitigated one nearest to price is shown; once price trades into it, it is gone and the next nearest appears; a new gap appears when it forms. Colour by direction (bullish / bearish gap).')
 gl_style_in = input.string('Solid', '', options = ['Solid', 'Dashed', 'Dotted'], inline = 'gl', group = gCand)
 
 // SETUP CUSTOMISATION (HTF 1)
@@ -511,6 +511,7 @@ type GapLn
     float bot
     int xt       // bar chart tepi atas (bull: low candle 3, bear: low candle 1)
     int xb       // bar chart tepi bawah (bull: high candle 1, bear: high candle 3)
+    int o1       // o_idx candle 1 (gap hanya digambar selama candle-nya masih ada di panel)
 var array<GapLn> gl_gaps = array.new<GapLn>()
 f_gl_new(array<UDT_HTF_Candle> cs, int lvl) =>
     if gl_show and cs.size() > 3 and cs.get(0).o_idx == bar_index
@@ -519,9 +520,9 @@ f_gl_new(array<UDT_HTF_Candle> cs, int lvl) =>
         UDT_HTF_Candle c1 = cs.get(3)
         if c2.o_idx - c1.c_idx <= 1 and c3.o_idx - c2.c_idx <= 1
             if c3.l > c1.h
-                gl_gaps.push(GapLn.new(lvl = lvl, bull = true, top = c3.l, bot = c1.h, xt = c3.l_idx, xb = c1.h_idx))
+                gl_gaps.push(GapLn.new(lvl = lvl, bull = true, top = c3.l, bot = c1.h, xt = c3.l_idx, xb = c1.h_idx, o1 = c1.o_idx))
             if c3.h < c1.l
-                gl_gaps.push(GapLn.new(lvl = lvl, bull = false, top = c1.l, bot = c3.h, xt = c1.l_idx, xb = c3.h_idx))
+                gl_gaps.push(GapLn.new(lvl = lvl, bull = false, top = c1.l, bot = c3.h, xt = c1.l_idx, xb = c3.h_idx, o1 = c1.o_idx))
             while gl_gaps.size() > 20
                 gl_gaps.shift()
     0
@@ -2182,8 +2183,13 @@ f_draw_gl() =>  // gap HTF1 / HTF2 terdekat yang belum dimitigasi
         for lvl = 1 to 2
             int bi = -1
             float bd = na
+            array<UDT_HTF_Candle> pc = lvl == 1 ? htf_1_candles : htf_2_candles
+            bool pane_on = htf_fvg_show and (lvl == 1 ? htf1_cfg.show : htf2_cfg.show)
+            array<int> pos = array.new<int>()
+            for c in pc
+                pos.push(c.o_idx)
             for [j, g] in gl_gaps
-                if g.lvl == lvl
+                if g.lvl == lvl and pane_on and pos.includes(g.o1)  // hanya gap yang tergambar di panel
                     float d = g.bull ? close - g.top : g.bot - close
                     if na(bd) or d < bd
                         bd := d
