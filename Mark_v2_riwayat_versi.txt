@@ -3,6 +3,7 @@ File indikator: Mark_v2.pine
 Urutan: terbaru di atas. Huruf setelah nomor versi = urutan revisi (a, b, c ... z, aa, ab).
 
 === Mark IV, Mark III, Mark II bj-bp ===
+[Mark IV af] Pane Separator dihapus.
 [Mark IV ae] HTF Gap Lines hanya untuk gap yang tergambar di panel (Pane FVG aktif, ketiga candle-nya masih di panel).
 [Mark IV ad] HTF Gap Lines: FVG candle HTF1 / HTF2 diproyeksikan ke chart (dua garis tepi gap dari bar high / low-nya, angka 1 / 2 di ujung), satu gap terdekat per HTF yang belum dimitigasi, warna menurut arah gap.
 [Mark IV ac] Kill Zones: tinggi arsiran = high / low di dalam jendela itu saja (seperti FX4Model), bukan range hari.

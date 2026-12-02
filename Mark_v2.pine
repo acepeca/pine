@@ -86,7 +86,6 @@ htf_bull_fvg_color = input.color(color.new(#ff9800, 91), '', inline = 'htffvg', 
 htf_bear_fvg_color = input.color(color.new(#ff9800, 91), '', inline = 'htffvg', group = gCand)
 htf_fvg_show = input.bool(true, 'Pane FVG', tooltip = 'FVG on the HTF1 / HTF2 pane candles (GG rules). Bullish: low of the 3rd candle above the high of the 1st; bearish: high of the 3rd below the low of the 1st. Only once the 3rd candle has closed (no repaint), consecutive candles only (no gap over a session break). Box over the three candles (left edge of the 1st to right edge of the 3rd), between the 1st and 3rd candle, behind the candles. Pane only.', inline = 'htffvg', group = gCand)
 xeq_show = input.bool(true, 'Expansion EQ (HTF1 Pane)', inline = 'XEQ', group = gCand, tooltip = 'EQ (high + low) / 2 of the newest expansion candle in the HTF1 pane: body at least half of its range and a close beyond the previous candle (bullish: above its high, bearish: below its low). Same look as Previous EQ (its colour, style, width): from its wick to the end of the next candle + 2 bars, no label. Removed once a later closed candle closes beyond it (continuation failed: Mang Bob / Gareth 50% rule). Not drawn when it is the previous candle (Previous EQ already shows it).')
-pane_sep_in = input.string('Off', 'Pane Separator', options = ['Solid', 'Dashed', 'Dotted', 'Off'], group = gCand, tooltip = 'Vertical line between the HTF1 and HTF2 panes, in the Global Text Color.')
 gl_col_bull = input.color(#2962ff, '', inline = 'gl', group = gCand)
 gl_col_bear = input.color(#cd0030, '', inline = 'gl', group = gCand)
 gl_show = input.bool(true, 'HTF Gap Lines', inline = 'gl', group = gCand, tooltip = 'The FVG of the HTF1 and HTF2 pane candles projected on the chart: two lines (the gap edges), each from the chart bar where that high / low formed, to 6 bars past the last bar, number 1 (HTF1) or 2 (HTF2) at the end. Only gaps drawn in the pane (Pane FVG on, its candles still in the pane); per HTF only the unmitigated one nearest to price is shown; once price trades into it, it is gone and the next nearest appears; a new gap appears when it forms. Colour by direction (bullish / bearish gap).')
@@ -2437,33 +2436,7 @@ if barstate.islast
     f_draw_gl()  // HTF Gap Lines
     f_draw_wk_op()  // Weekly Levels + Open Lines
     f_draw_htf1_open()  // HTF Open (chart -> panel HTF1)
-    if pane_sep_in != 'Off' and htf1_cfg.show and htf2_cfg.show and htf_1_candles.size() > 0 and htf_2_candles.size() > 0  // celah HTF1 -> HTF2 dibuat genap: separator tepat di tengah (seperti Po3)
-        int r1p = na
-        for c in htf_1_candles
-            r1p := na(r1p) ? c.candle_rigth : math.max(r1p, c.candle_rigth)
-        htf_2_candles.position_htf_candles(offset)
-        int l2p = na
-        for c in htf_2_candles
-            l2p := na(l2p) ? c.candle_left : math.min(l2p, c.candle_left)
-        if not na(r1p) and not na(l2p) and (l2p - r1p) % 2 != 0
-            offset += 1
     offset := f_run_htf_pane(htf_2_candles, htf2_cfg, offset, shared_htf_label_top, shared_htf_label_bottom, htf2_close_time, global_text_color, false)
-    if pane_sep_in != 'Off' and htf1_cfg.show and htf2_cfg.show and htf_1_candles.size() > 0 and htf_2_candles.size() > 0  // pemisah panel HTF1 / HTF2
-        int r1 = na
-        int l2 = na
-        float ph = na
-        float pl = na
-        for c in htf_1_candles
-            r1 := na(r1) ? c.candle_rigth : math.max(r1, c.candle_rigth)
-            ph := na(ph) ? c.h : math.max(ph, c.h)
-            pl := na(pl) ? c.l : math.min(pl, c.l)
-        for c in htf_2_candles
-            l2 := na(l2) ? c.candle_left : math.min(l2, c.candle_left)
-            ph := math.max(ph, c.h)
-            pl := math.min(pl, c.l)
-        if not na(r1) and not na(l2) and l2 > r1 and not na(ph)
-            int xs = r1 + int((l2 - r1) / 2)  // setinggi candle panel (low terendah -> high tertinggi kedua panel)
-            bin.bin_ln.push(line.new(x1 = xs, y1 = pl, x2 = xs, y2 = ph, xloc = xloc.bar_index, color = global_text_color, style = pane_sep_in == 'Dashed' ? line.style_dashed : pane_sep_in == 'Dotted' ? line.style_dotted : line.style_solid, width = 1))
     f_draw_pane_sweeps()  // garis sweep panel (HTF1 dari FM, HTF2 terbaru)
     f_draw_pane_eq2()  // EQ C2 di panel HTF2
     f_draw_h3()  // PDH / PDL / PEQ + Shade (tanpa panel HTF3)
