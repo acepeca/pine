@@ -3,6 +3,7 @@ File indikator: Mark_v2.pine
 Urutan: terbaru di atas. Huruf setelah nomor versi = urutan revisi (a, b, c ... z, aa, ab).
 
 === Mark IV, Mark III, Mark II bj-bp ===
+[Mark IV ai] Warna default candle panel = pengaturan pengguna: body hijau #4caf4f (transparansi 30) / hitam, border hitam / #4a4a4a, wick hitam.
 [Mark IV ah] Label C2 (chart + panel HTF1): ² = PSP dua tahap (PSP di C2 + SMT), ∧ / ∨ = SMT atap (SMT C1 -> C2 dan C2 -> C3).
 [Mark IV ag] HTF Gap Lines: gap yang termitigasi tidak langsung hilang; garis berhenti di bar mitigasi (putus-putus) seperti level sesi tersapu, sampai ada gap baru yang belum dimitigasi di HTF itu.
 [Mark IV af] Pane Separator dihapus.
