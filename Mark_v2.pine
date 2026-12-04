@@ -2028,6 +2028,10 @@ f_smt_tag(FmSetup sl, int k, bool pane = false) =>  // ikut SMT = Chart / Pane /
             if mk.cur_o == sl.c4_o_idx and mk.bear == not sl.is_bullish
                 hit := true
     hit and smt_on and (pane ? tag_pane : tag_chart) ? '+SMT' : ''
+f_c2_mark(FmSetup sl) =>  // ² = PSP dua tahap (PSP di C2 + SMT C1->C2 atau C2->C3); ∧ / ∨ = SMT atap (SMT C1->C2 dan C2->C3)
+    bool two = smt_on and psp_on and psp_idx.includes(sl.htf_candle_idx) and (sl.smt1 or sl.smt2)
+    bool roof = smt_on and sl.smt1 and sl.smt2
+    (two ? '²' : '') + (roof ? (sl.is_bullish ? '∨' : '∧') : '')
 f_fm_draw_labels() =>
     if fm_lbl_chart
         array<string> keys = array.new<string>()
@@ -2038,7 +2042,7 @@ f_fm_draw_labels() =>
             // tidak ada label C1 di chart (hanya di panel)
             bool c2x = sl.is_invalid or not na(sl.c2_brk_idx)  // xC2 atau protected swing diambil belakangan -> x merah
             if not c2x  // tanda x merah dihapus: setup gagal tidak berlabel
-                f_fm_lbl_add(keys, lbls, sl.extreme_bar_idx, sl.tracked_extreme, 'C2' + f_psp_tag(sl.htf_candle_idx) + f_smt_tag(sl, 1), b, c2x)
+                f_fm_lbl_add(keys, lbls, sl.extreme_bar_idx, sl.tracked_extreme, 'C2' + f_c2_mark(sl) + f_psp_tag(sl.htf_candle_idx) + f_smt_tag(sl, 1), b, c2x)
             if not sl.is_invalid and na(sl.c2_brk_idx)  // hanya x merah setelah C2 diambil (termasuk xC2)
                 if f_fm_ts3_on(sl)
                     f_fm_lbl_add(keys, lbls, sl.c3_o_idx + 1, b ? sl.ts3.bot : sl.ts3.top, 'C3' + f_psp_tag(sl.c3_o_idx) + f_smt_tag(sl, 2), b, false)
@@ -2067,7 +2071,7 @@ f_fm_draw_pane_labels() =>
                     for c in htf_1_candles
                         if c.o_idx == oi and not na(c.wick_x)
                             // panel: label C polos; PSP / SMT jadi tag terpisah di sisi wick yang berlawanan
-                            bin.bin_lbl.push(f_fm_lbl(c.wick_x, sl.is_bullish ? c.l : c.h, 'C' + str.tostring(k + 1), sl.is_bullish, inv))
+                            bin.bin_lbl.push(f_fm_lbl(c.wick_x, sl.is_bullish ? c.l : c.h, 'C' + str.tostring(k + 1) + (k == 1 ? f_c2_mark(sl) : ''), sl.is_bullish, inv))
                             bool t_psp = k > 0 and not c2x and f_psp_tag(oi, true) != ''
                             bool t_smt = k > 0 and not c2x and f_smt_tag(sl, k, true) != ''
                             if (t_psp or t_smt) and not tagged.includes(oi)
