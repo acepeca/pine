@@ -1,5 +1,5 @@
 RIWAYAT VERSI - acp. (dulu Mark v.2) (TradingView Pine v6)
-File indikator: Mark_v2.pine
+File indikator: acp.pine
 Urutan: terbaru di atas. Huruf setelah nomor versi = urutan revisi (a, b, c ... z, aa, ab).
 
 === Mark IV, Mark III, Mark II bj-bp ===
