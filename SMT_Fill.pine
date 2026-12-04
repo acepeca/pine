@@ -1,5 +1,5 @@
 // This Pine Script® code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
-// SMT Fill: mesin yang sama dengan SMT Fill di Mark v.2 (chart / timeframe chart), sebagai indikator terpisah.
+// SMT Fill: mesin yang sama dengan SMT Fill di acp. (chart / timeframe chart), sebagai indikator terpisah.
 // Aturan (Gareth: 3 tipe SMT Fill; tampilan seperti GXV; Mang Bob Lecture 6):
 // FVG terakhir per arah di chart dan di simbol SMT. Bar pertama yang wick-nya masuk ke gap di satu aset saja = SMT Fill:
 // (1) gap ada di kedua aset (terbentuk di bar yang sama), chart masuk dan simbol tidak; (2) kebalikannya;
