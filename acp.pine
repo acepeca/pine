@@ -114,6 +114,8 @@ fm_ez_bear = input.color(color.new(#000000, 96), 'Bearish', inline = 'EZ', group
 fm_ez_show = input.bool(true, 'Entry Zone (T-Spot)', tooltip = 'FM T-Spot for C3 and C4 of the valid setups that use a Display Cap slot (none for void / xC2). EQ zone = candle open <-> EQ (C3: the C2 EQ = middle of the sweep wick when the wick is bigger than the body, else the full C2 range; C4: the full C3 range); valid only when the EQ is below the open (bullish) / above it (bearish). CISD zone = CISD level <-> CISD 50% (mid of the bodies from the CISD candle to the C2 extreme). Overlap -> from the open to the far edge of the overlap, else the EQ zone. Grows with the running candle, stops at its end; the C4 box is removed on xC4.', inline = 'EZ', group = gSetup)
 fm_ic_show = input.bool(true, 'IC-CISD', tooltip = 'FM IC-CISD: same-side CISDs after the main CISD body break, through the end of C4 (stops on xC2, void, xC4). Starts on the next opposite candle (level = its open, re-traced on every new extreme like the main CISD); confirmed by a close through the level after the extreme bar when a 3-candle swing exists in that run. Line from the start candle to the confirm bar (CISD colours / width), dot on the swing. Grey once a wick trades beyond the dot. Drawn for the setups whose CISD is shown. A new IC-CISD after a T-Spot touch makes that T-Spot CONFIRMED.', inline = 'IC', group = gSetup)
 fm_ic_dot_input = input.string('Tiny', 'Dot', options = ['Tiny', 'Small', 'Normal', 'Large'], inline = 'IC', group = gSetup)
+stop_col = input.color(#F23645, '', inline = 'SL', group = gSetup)
+stop_show = input.bool(true, 'SL Line', inline = 'SL', group = gSetup, tooltip = 'Stop loss point of the valid setups that use a Display Cap slot (C2 has closed): the protected swing = the C2 extreme. Dotted line from the C2 extreme bar to the end of C4 (to 6 bars past the last bar while the setup runs), label SL at the end. Gone with the setup when C2 is taken (failed setup).')
 
 // BIAS & SEQUENCE (SOP)
 bias_show = input.bool(true, 'Bias Engine', inline = 'bias', group = gBias, tooltip = 'Daily bias from the previous candle of PREVIOUS HTF LEVELS (Timeframe = Daily: the PD-H / PD-L day) against the one before (Gareth A -> B): close above its high = bullish expansion, close below its low = bearish expansion; high swept and closed back inside = bearish reversal, low swept and closed back inside = bullish reversal; inside or both sides swept = neutral. The bias stays valid while the chart has not closed beyond the previous EQ against it (bullish: below PD-EQ). Shown in the status bar: Bias up / down / -, with (x) when the EQ check has failed. Needs PDH / PDL / PEQ or Shade on (PREVIOUS HTF LEVELS).')
@@ -723,6 +725,7 @@ type FmSetup
     int smt2_x2
     float smt2_y2
     string smt2_sym = ''
+    float c1_open  // open C1 (syarat C2⁺)
 
 type FmSet
     array<FmCandle> candles
@@ -850,6 +853,7 @@ FmNewSetup(FmSet cs, bool bull, float sweep_price, int c1_o_idx, int c1_bar, boo
     FmSetup setup = FmSetup.new()
     setup.swept_o_idx := c1_o_idx
     setup.c1_idx := c1_bar
+    setup.c1_open := cs.candles.size() > 1 ? cs.candles.get(1).o : na
     FmCandle cur = cs.candles.first()
     setup.is_bullish := bull
     setup.sweep_price := sweep_price
@@ -2028,10 +2032,19 @@ f_smt_tag(FmSetup sl, int k, bool pane = false) =>  // ikut SMT = Chart / Pane /
             if mk.cur_o == sl.c4_o_idx and mk.bear == not sl.is_bullish
                 hit := true
     hit and smt_on and (pane ? tag_pane : tag_chart) ? '+SMT' : ''
+f_draw_sl_pt() =>  // titik SL = extreme C2 (protected swing) dari setup valid di slot Display Cap
+    if stop_show and cisd_show and fm_valid
+        for sl in f_fm_slots()
+            if sl.is_post_c2 and not sl.is_invalid and not sl.is_void and na(sl.c2_brk_idx) and not na(sl.c2_extreme) and not na(sl.extreme_bar_idx)
+                int x2 = na(sl.c4_end_x) ? bar_index + 6 : sl.c4_end_x
+                if x2 > sl.extreme_bar_idx and sl.extreme_bar_idx >= bar_index - 4900
+                    bin.bin_ln.push(line.new(x1 = sl.extreme_bar_idx, y1 = sl.c2_extreme, x2 = x2, y2 = sl.c2_extreme, xloc = xloc.bar_index, color = stop_col, style = line.style_dotted, width = 1))
+                    bin.bin_lbl.push(label.new(x = x2, y = sl.c2_extreme, text = 'SL', xloc = xloc.bar_index, style = label.style_label_left, color = color.new(color.white, 100), textcolor = stop_col, size = size.tiny, text_font_family = global_font_family))
+    0
 f_c2_mark(FmSetup sl) =>  // ⁺ = C2 close searah setup; ² = PSP dua tahap (PSP di C2 + SMT C1->C2 atau C2->C3); ∧ / ∨ = SMT atap (SMT C1->C2 dan C2->C3)
     bool two = smt_on and psp_on and psp_idx.includes(sl.htf_candle_idx) and (sl.smt1 or sl.smt2)
     bool roof = smt_on and sl.smt1 and sl.smt2
-    bool strong = sl.is_post_c2 and not na(sl.c2_close) and not na(sl.c2_open) and (sl.is_bullish ? sl.c2_close > sl.c2_open : sl.c2_close < sl.c2_open)  // C2+: body C2 searah setup
+    bool strong = sl.is_post_c2 and not na(sl.c2_close) and not na(sl.c2_open) and not na(sl.c1_open) and (sl.is_bullish ? sl.c2_close > sl.c2_open and sl.c2_close > sl.c1_open : sl.c2_close < sl.c2_open and sl.c2_close < sl.c1_open)  // C2⁺: body C2 searah setup dan close melewati open C1
     (strong ? '⁺' : '') + (two ? '²' : '') + (roof ? (sl.is_bullish ? '∨' : '∧') : '')
 f_fm_draw_labels() =>
     if fm_lbl_chart
@@ -2432,6 +2445,7 @@ if barstate.islast
     f_draw_vlines()  // Garis vertikal (open HTF1)
     f_fm_draw_tspot()  // [FM] T-Spot C3 / C4 (chart)
     f_fm_draw_labels()  // [FM] Label C1-C4 (chart)
+    f_draw_sl_pt()  // titik SL
     f_fm_draw_eq()  // [FM] Previous EQ (chart)
     f_draw_smt()  // SMT (chart)
     float shared_htf_label_top = na

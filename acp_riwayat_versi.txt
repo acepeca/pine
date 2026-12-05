@@ -3,6 +3,7 @@ File indikator: acp.pine
 Urutan: terbaru di atas. Huruf setelah nomor versi = urutan revisi (a, b, c ... z, aa, ab).
 
 === Mark IV, Mark III, Mark II bj-bp ===
+[Mark IV al] C2⁺ = candle C2 searah setup DAN close melewati open C1 (replay Nov 2026: 75% C3 lanjut, C2 bertahan 94%). Baru: SL Line (dotted, label SL) di extreme C2 dari setup valid.
 [Mark IV ak] Label C2⁺: C2 yang close searah setup terhadap open-nya sendiri (bullish: close > open). Replay 4H XAUUSD Nov 2026: C3 mengambil extreme C2 64% (C2⁺) vs 35% (C2 biasa).
 [Mark IV aj] Nama indikator: Mark v.2 -> acp.
 [Mark IV ai] Warna default candle panel = pengaturan pengguna: body hijau #4caf4f (transparansi 30) / hitam, border hitam / #4a4a4a, wick hitam.
