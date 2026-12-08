@@ -3,6 +3,7 @@ File indikator: acp.pine
 Urutan: terbaru di atas. Huruf setelah nomor versi = urutan revisi (a, b, c ... z, aa, ab).
 
 === Mark IV, Mark III, Mark II bj-bp ===
+[Mark IV ap] Manip 4H lemah: (manip 02 → range 06) abu-abu, menggantikan tanda ?.
 [Mark IV ao] Rev lemah jadi hari Range: Bias – Range (↑/↓), netral (filter tidak aktif), abu-abu di status bar; 4H: Range (▼/▲). Replay: range lebih sempit, lebih sering ambil dua sisi.
 [Mark IV an] Sequence 4H: aturan yang sama dengan Bias. Reversal? dan manip HH? = close belum melewati open candle 4H sebelumnya (lemah). Replay 4H: 47% vs 61%.
 [Mark IV am] Bias: Rev yang close kemarin belum melewati open candle sebelumnya ditandai Rev? (lemah). Replay 1H XAU Jan 2025-Des 2026: Daily 51% vs 59%, 4H 47% vs 61%. Exp tetap terkuat.
