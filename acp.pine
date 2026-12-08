@@ -609,17 +609,21 @@ f_seq_txt() =>
         bool p_bear = p_big and pc < ppl
         string st = ''
         if rh > ph and rc < ph and not (rl < pl)
-            st := 'Reversal ▼'
+            st := 'Reversal' + (rc < po ? '' : '?') + ' ▼'  // ? = close belum melewati open 4H sebelumnya
         else if rl < pl and rc > pl and not (rh > ph)
-            st := 'Reversal ▲'
+            st := 'Reversal' + (rc > po ? '' : '?') + ' ▲'
         else if p_bull
             st := rl >= peq ? 'Continuation ▲' : 'Aligned (retrace)'
         else if p_bear
             st := rh <= peq ? 'Continuation ▼' : 'Aligned (retrace)'
         else
             st := 'Inside'
-        bool p_manip = (ph > pph and pc < pph) or (pl < ppl and pc > ppl)
-        r := '4H ' + f_hh(s4_hr.get(0)) + ': ' + st + (p_manip ? ' (manip ' + f_hh(s4_hr.get(1)) + ' → cont ' + f_hh(s4_hr.get(0)) + ')' : '')
+        float ppo = s4_o.get(2)
+        bool m_bear = ph > pph and pc < pph
+        bool m_bull = pl < ppl and pc > ppl
+        bool p_manip = m_bear or m_bull
+        bool m_weak = m_bear != m_bull and (m_bear ? pc >= ppo : pc <= ppo)  // manip lemah: close belum melewati open 4H sebelumnya
+        r := '4H ' + f_hh(s4_hr.get(0)) + ': ' + st + (p_manip ? ' (manip ' + f_hh(s4_hr.get(1)) + (m_weak ? '?' : '') + ' → cont ' + f_hh(s4_hr.get(0)) + ')' : '')
     r
 
 //==============================================================================
