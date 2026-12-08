@@ -97,6 +97,7 @@ fm_lbl_where = input.string('Both', 'C-Labels', options = ['Chart', 'Pane', 'Bot
 fm_lbl_size_input = input.string('Tiny', 'Size', options = ['Tiny', 'Small', 'Normal'], inline = 'CLBL2', group = gSetup)
 fm_lbl_valid = input.color(#000000, 'Valid', inline = 'CLBL2', group = gSetup)
 fm_lbl_invalid = input.color(#F23645, 'Invalid', inline = 'CLBL2', group = gSetup)
+c2_weak_col = input.color(color.new(#9e9e9e, 0), 'No CISD in C2', inline = 'CLBL2', group = gSetup, tooltip = 'C2 label colour when the CISD did not trigger before C2 closed (it came in C3). Replay XAU 2025-26: CISD inside C2 -> C3 expands 61-67% / C2 holds 71-78%; no CISD by C2 close -> 44-52% / 45-58%.')
 htf_sweep_color = input.color(#000000, '', inline = 'sweep', group = gSetup)
 fm_sweep_where = input.string('Both', 'Sweep Line', options = ['Chart', 'Pane', 'Both', 'Off'], tooltip = 'Chart: the swept C1 level of the FM setups (those holding a Display Cap slot, plus a live C2), from the C1 high / low to the C3 open (to the running bar while C2 runs). Pane: HTF1 and HTF2 alike, the newest sweep of the pane candles (a candle takes the high / low of the previous one and closes back inside; gone once a later candle closes beyond it), from the swept wick to the running candle + 2 bars, label = pane timeframe. Both = chart + panes. The last closed candle high / low in the panes has its own toggle in Key Levels.', inline = 'sweep', group = gSetup)
 h2_sweep_where = input.string('Both', 'HTF2 Sweep', options = ['Chart', 'Pane', 'Both', 'Off'], group = gSetup, tooltip = 'The newest HTF2 sweep (a HTF2 candle takes the high / low of the previous one and closes back inside; gone once a later HTF2 candle closes beyond it). Pane: in the HTF2 pane, from the swept wick (as before, no longer tied to Sweep Line). Chart: solid line from the chart bar of that high / low to the open of the candle after the sweeping candle (like the HTF1 sweep line: C1 -> C3 open; to the running bar while the sweeping candle runs), label = HTF2 timeframe at the start of the line (above a high, below a low), like swept Session Levels. Needs the HTF2 pane.')
@@ -740,6 +741,7 @@ type FmSetup
     float smt2_y2
     string smt2_sym = ''
     float c1_open  // open C1 (syarat C2⁺)
+    bool cisd_in_c2 = true  // CISD sudah terpicu saat C2 close (TLM C2 reversal); false = CISD baru di C3
 
 type FmSet
     array<FmCandle> candles
@@ -932,6 +934,7 @@ FmCloseSide(FmSet cs, FmSetup setup, bool bull) =>
             // C2 close: harus close kembali ke dalam level yang disapu
             if not beyond_c1
                 setup.is_post_c2 := true
+                setup.cisd_in_c2 := setup.cisd_triggered
                 setup.is_confirmed := true
                 FmCandle c2c = cs.candles.first()
                 setup.c2_extreme := bull ? c2c.l : c2c.h
@@ -2071,6 +2074,9 @@ f_fm_draw_labels() =>
             bool c2x = sl.is_invalid or not na(sl.c2_brk_idx)  // xC2 atau protected swing diambil belakangan -> x merah
             if not c2x  // tanda x merah dihapus: setup gagal tidak berlabel
                 f_fm_lbl_add(keys, lbls, sl.extreme_bar_idx, sl.tracked_extreme, 'C2' + f_c2_mark(sl) + f_psp_tag(sl.htf_candle_idx) + f_smt_tag(sl, 1), b, c2x)
+                int qi = keys.indexof(str.tostring(sl.extreme_bar_idx) + '|' + str.tostring(sl.tracked_extreme))
+                if sl.is_post_c2 and not sl.cisd_in_c2 and qi >= 0  // C2 tanpa CISD di dalam C2 = abu-abu
+                    label.set_textcolor(lbls.get(qi), c2_weak_col)
             if not sl.is_invalid and na(sl.c2_brk_idx)  // hanya x merah setelah C2 diambil (termasuk xC2)
                 if f_fm_ts3_on(sl)
                     f_fm_lbl_add(keys, lbls, sl.c3_o_idx + 1, b ? sl.ts3.bot : sl.ts3.top, 'C3' + f_psp_tag(sl.c3_o_idx) + f_smt_tag(sl, 2), b, false)
@@ -2099,7 +2105,10 @@ f_fm_draw_pane_labels() =>
                     for c in htf_1_candles
                         if c.o_idx == oi and not na(c.wick_x)
                             // panel: label C polos; PSP / SMT jadi tag terpisah di sisi wick yang berlawanan
-                            bin.bin_lbl.push(f_fm_lbl(c.wick_x, sl.is_bullish ? c.l : c.h, 'C' + str.tostring(k + 1) + (k == 1 ? f_c2_mark(sl) : ''), sl.is_bullish, inv))
+                            label pl = f_fm_lbl(c.wick_x, sl.is_bullish ? c.l : c.h, 'C' + str.tostring(k + 1) + (k == 1 ? f_c2_mark(sl) : ''), sl.is_bullish, inv)
+                            if k == 1 and not inv and sl.is_post_c2 and not sl.cisd_in_c2
+                                label.set_textcolor(pl, c2_weak_col)
+                            bin.bin_lbl.push(pl)
                             bool t_psp = k > 0 and not c2x and f_psp_tag(oi, true) != ''
                             bool t_smt = k > 0 and not c2x and f_smt_tag(sl, k, true) != ''
                             if (t_psp or t_smt) and not tagged.includes(oi)
