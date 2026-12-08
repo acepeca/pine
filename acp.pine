@@ -118,7 +118,7 @@ stop_col = input.color(#F23645, '', inline = 'SL', group = gSetup)
 stop_show = input.bool(true, 'SL Line', inline = 'SL', group = gSetup, tooltip = 'Stop loss point of the valid setups that use a Display Cap slot (C2 has closed): the protected swing = the C2 extreme. Dotted line from the C2 extreme bar to the end of C4 (to 6 bars past the last bar while the setup runs), label SL at the end. Gone with the setup when C2 is taken (failed setup).')
 
 // BIAS & SEQUENCE (SOP)
-bias_show = input.bool(true, 'Bias Engine', inline = 'bias', group = gBias, tooltip = 'Daily bias from the previous candle of PREVIOUS HTF LEVELS (Timeframe = Daily: the PD-H / PD-L day) against the one before (Gareth A -> B): close above its high = bullish expansion, close below its low = bearish expansion; high swept and closed back inside = bearish reversal, low swept and closed back inside = bullish reversal; inside or both sides swept = neutral. The bias stays valid while the chart has not closed beyond the previous EQ against it (bullish: below PD-EQ). Shown in the status bar: Bias up / down / -, with (x) when the EQ check has failed. Needs PDH / PDL / PEQ or Shade on (PREVIOUS HTF LEVELS).')
+bias_show = input.bool(true, 'Bias Engine', inline = 'bias', group = gBias, tooltip = 'Daily bias from the previous candle of PREVIOUS HTF LEVELS (Timeframe = Daily: the PD-H / PD-L day) against the one before (Gareth A -> B): close above its high = bullish expansion, close below its low = bearish expansion; high swept and closed back inside = bearish reversal, low swept and closed back inside = bullish reversal; inside or both sides swept = neutral. A reversal whose close has not passed the open of the candle before it (bullish: close below that open) is shown as Rev? (weaker: replay 2025-26 XAU 4H 47% vs 61% taking the level first). The bias stays valid while the chart has not closed beyond the previous EQ against it (bullish: below PD-EQ). Shown in the status bar: Bias up / down / -, with (x) when the EQ check has failed. Needs PDH / PDL / PEQ or Shade on (PREVIOUS HTF LEVELS).')
 bias_filter = input.string('Dim', 'Filter', options = ['Off', 'Dim', 'Hide'], inline = 'bias', group = gBias, active = bias_show, tooltip = 'FM setups against a valid bias: Dim = grey C-labels and CISD line; Hide = left out of the Display Cap slots (not drawn). Off = no filter.')
 seq_show = input.bool(true, 'Sequence 4H', group = gBias, tooltip = 'Gareth 4H profile of the running 4H candle (chart below 4H), shown in the status bar with its New York open hour: Reversal = it swept the previous 4H high / low and is back inside (a C2 on 4H); Continuation = the previous 4H was an expansion (body >= half its range, close beyond the 4H before it) and this one holds above / below that candle\'s EQ; Aligned = the previous 4H expanded and this one retraces past its EQ (wait for a new swing); Inside = none. When the last closed 4H was a manipulation (it swept and closed back inside), the next 4H is expected to continue: "manip 02 -> cont 06".')
 
@@ -559,6 +559,9 @@ if bias_show and htf_3_candles.size() > 2
         bias_why := 'Rev'
     else
         bias_why := bsh and bsl ? 'Outside' : 'Inside'
+    // Rev lemah: close kemarin belum melewati open candle sebelumnya searah bias
+    if bias_why == 'Rev' and not (bias_dir == 1 ? bcy.c > bcp.o : bcy.c < bcp.o)
+        bias_why := 'Rev?'
     float beq = (bcy.h + bcy.l) / 2.0
     bias_live := bias_dir == 1 ? close >= beq : bias_dir == -1 ? close <= beq : false
 
