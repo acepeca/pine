@@ -2233,18 +2233,13 @@ f_pane_sweep(array<UDT_HTF_Candle> cs, string tfl, bool pane_on = true, bool cha
                     continue
                 float lvl = hi ? c1.h : c1.l
                 bool swept = hi ? (c2.h > c1.h and c2.c < c1.h) : (c2.l < c1.l and c2.c > c1.l)
-                if swept and i >= 3
-                    for j = 1 to i - 2  // candle tertutup berikutnya close di luar level -> hilang (candle berjalan tidak dihitung)
-                        float cc = cs.get(j).c
-                        if hi ? cc > lvl : cc < lvl
-                            swept := false
-                            break
                 if swept
                     if hi
                         done_h := true
                     else
                         done_l := true
-                    if pane_on and not na(c1.wick_x) and not na(rc.candle_rigth)
+                    bool vis = hi ? close < lvl : close > lvl  // harga sedang di luar level = disembunyikan; muncul lagi saat kembali ke dalam range
+                    if pane_on and vis and not na(c1.wick_x) and not na(rc.candle_rigth)
                         int x2 = math.max(rc.candle_rigth + 2, c1.wick_x + 1)
                         f_idx_ln(c1.wick_x, lvl, x2, lvl, htf_sweep_color, line.style_solid)
                         bin.bin_lbl.push(label.new(x = x2, y = lvl, text = tfl, xloc = xloc.bar_index, style = label.style_label_left, color = color.new(color.white, 100), textcolor = global_text_color, size = size.tiny, text_font_family = global_font_family))
@@ -2256,7 +2251,7 @@ f_pane_sweep(array<UDT_HTF_Candle> cs, string tfl, bool pane_on = true, bool cha
                             if off <= 4900 and (hi ? high[off] > lvl : low[off] < lvl)
                                 xs := b
                                 break
-                    if chart_on and not na(xc) and not na(xs) and xc >= bar_index - 4900 and xs > xc
+                    if chart_on and vis and not na(xc) and not na(xs) and xc >= bar_index - 4900 and xs > xc
                         f_idx_ln(xc, lvl, xs, lvl, htf_sweep_color, line.style_solid)
                         bin.bin_lbl.push(label.new(x = xc, y = lvl, text = tfl, xloc = xloc.bar_index, style = hi ? label.style_label_down : label.style_label_up, color = color.new(color.white, 100), textcolor = global_text_color, size = size.tiny, text_font_family = global_font_family))
     0
