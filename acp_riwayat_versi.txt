@@ -3,6 +3,7 @@ File indikator: acp.pine
 Urutan: terbaru di atas. Huruf setelah nomor versi = urutan revisi (a, b, c ... z, aa, ab).
 
 === Mark IV, Mark III, Mark II bj-bp ===
+[Mark IV aw] Opsi SMT Live / Confirmed (default Live): Live = SMT C1→C2 yang berjalan + C2ˢ yang sedang terbentuk (garis abu putus-putus). Kill Zones dihapus.
 [Mark IV av] Setup baru C2ˢ: chart tidak menyapu C1, aset pasangan menyapu lalu close kembali (swing via SMT, Mang Bob L5), C2 chart kuat (body searah, close melewati open C1). Replay 4H: 68% ekspansi / 75% bertahan (n 356).
 [Mark IV au] 2 Stage SMT-PSP (Mang Bob): ² di C2 = SMT atap + PSP di C2, menggantikan ² lama dan ∧ / ∨; panel HTF1: ◌ di atas atap menggantikan tag PSP+SMT.
 [Mark IV at] SMT Fill diperbaiki: hanya aset pasangan yang masuk gap (chart = aset kuat), gap simbol berpasangan ±1 bar, dipantau sepanjang retrace, garis wick ke wick (Mang Bob). Replay 15m: lanjut 66% vs 30% FVG biasa.

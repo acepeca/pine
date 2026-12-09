@@ -146,11 +146,6 @@ sl_lb_col = input.color(#000000, 'Labels', inline = 'slc', group = gLiq)
 sl_width = input.int(1, 'Width', minval = 1, maxval = 4, inline = 'slc', group = gLiq)
 sl_un_in = input.string('Solid', 'Unswept Lines', options = ['Solid', 'Dashed', 'Dotted'], inline = 'sls', group = gLiq)
 sl_sw_in = input.string('Dashed', 'Swept Lines', options = ['Solid', 'Dashed', 'Dotted'], inline = 'sls', group = gLiq)
-kz_col = input.color(color.new(#9e9e9e, 90), '', inline = 'kz', group = gLiq)
-kz_show = input.bool(false, 'Kill Zones', inline = 'kz', group = gLiq, tooltip = 'Light shade over the entry windows of the running day (New York time): London 02:00-04:00, NY 07:00-10:00, NY 10:00-12:00, from the low to the high inside that window, name above. Intraday charts up to 1H.')
-kz_lo_on = input.bool(true, 'London 02-04', inline = 'kz2', group = gLiq, active = kz_show)
-kz_n1_on = input.bool(true, 'NY 07-10', inline = 'kz2', group = gLiq, active = kz_show)
-kz_n2_on = input.bool(true, 'NY 10-12', inline = 'kz2', group = gLiq, active = kz_show)
 
 // ASSET CORRELATION
 smt_mode_input = input.string('Manual', 'SMT Mode', options = ['Automatic', 'Manual'], inline = 'smt_mode', group = gCorr, tooltip = 'Automatic: pairs from the chart group (forex triads with DXY, index CFDs vs NQ / ES / YM futures, futures among themselves, oil USOIL / RBOB / HEAT, gold quad XAUUSD / XAGUSD / XAUEUR / XAUGBP); inverse when exactly one side is the DXY; one fixed provider per symbol (FOREXCOM / CME / CBOT / FXCM ...), no fallback. Manual: the symbols below.')
@@ -168,6 +163,7 @@ smt_color_input = input.color(#9e9e9e, '', inline = 'smt_line', group = gSMTd)
 smt_pane_color_input = input.color(#fbc02d, 'Pane', tooltip = 'SMT colour in the HTF1 pane (SMT lines, HTF Candle SMT). The first colour is the chart.', inline = 'smt_line', group = gSMTd)
 string smt_line_style_input = 'Solid'  // fixed; Live / Confirmed Lines toggle stays
 smt_line_width_input = input.int(1, 'Width', options = [1, 2, 3, 4], inline = 'smt_line', group = gSMTd)
+smt_lc = input.string('Live', 'SMT Live / Confirmed', options = ['Live', 'Confirmed'], group = gSMTd, tooltip = 'Live: while C2 is still running, the forming SMT C1 -> C2 is drawn: for the chart setups (the chart swept C1) and, grey dashed without a label, for a C2ˢ in the making (an SMT symbol swept its C1 level and is back inside while the chart has not swept). Early warning only: it can appear and vanish before C2 closes. Confirmed: SMT is drawn only once C2 has closed.')
 ss_show = input.bool(true, 'Strength Switch (SS)', group = gSMTd, tooltip = 'HTF1 Candle SMT on two candles in a row, same side, where the assets swap roles: on the first one asset takes the previous high / low and the other fails; on the next the one that failed takes it and the other fails. Tag SS on that HTF1 pane candle (above a high, below a low), pane SMT colour. Needs SMT = Pane / Both.')
 sf_col_bull = input.color(#0096ff, '', inline = 'sf', group = gSMTd)  // warna GXV
 sf_col_bear = input.color(#f7525f, '', inline = 'sf', group = gSMTd)
@@ -1871,32 +1867,6 @@ if op_on
     if op_wnew
         wo_px := open
         wo_x := bar_index
-// KILL ZONES hari berjalan (jam New York)
-type KzWin
-    string name
-    int x1 = na
-    int x2 = na
-    float h = na  // high / low di dalam jendela
-    float l = na
-var array<KzWin> kz_rec = array.from(KzWin.new('London KZ'), KzWin.new('NY KZ 07-10'), KzWin.new('NY KZ 10-12'))
-bool kz_ok = kz_show and timeframe.isintraday and tf_sec <= 3600
-bool kz_in0 = not na(time(timeframe.period, '0200-0400', 'America/New_York'))
-bool kz_in1 = not na(time(timeframe.period, '0700-1000', 'America/New_York'))
-bool kz_in2 = not na(time(timeframe.period, '1000-1200', 'America/New_York'))
-if kz_ok
-    for k = 0 to 2
-        bool inz = k == 0 ? kz_in0 : k == 1 ? kz_in1 : kz_in2
-        bool inp = k == 0 ? kz_in0[1] : k == 1 ? kz_in1[1] : kz_in2[1]
-        KzWin w = kz_rec.get(k)
-        if inz and not inp
-            w.x1 := bar_index
-            w.h := high
-            w.l := low
-        if inz
-            w.x2 := bar_index
-            w.h := math.max(nz(w.h, high), high)
-            w.l := math.min(nz(w.l, low), low)
-
 // Setup live digambar? C2 yang berkembang setelah sweep kembali ke dalam, atau C3.
 f_fm_live_shown(FmSetup s) =>
     s.cisd_triggered and s.has_cisd and not na(s.cisd_end_idx) and (s.is_confirmed or s.is_post_c2)
@@ -2063,7 +2033,7 @@ f_smt_mark(int x1, float y1, int x2, float y2, string nm, bool bull, bool pane =
 // SMT C1 -> C2 berjalan: setup live selama C2 berjalan (swing relevan valid, divergensi saat ini)
 f_smt_live() =>
     array<FmSetup> out = array.new<FmSetup>()
-    if smt_on
+    if smt_on and smt_lc == 'Live'
         for is_bull in array.from(false, true)
             bool has_live = is_bull ? fmset.has_live_bullish : fmset.has_live_bearish
             if has_live
@@ -2303,16 +2273,6 @@ f_draw_wk_op() =>  // Weekly Levels + Open Lines
                 bin.bin_ln.push(line.new(x1 = xx, y1 = y, x2 = xe, y2 = y, xloc = xloc.bar_index, color = global_text_color, style = f_op_st(), width = 1))
                 bin.bin_lbl.push(label.new(x = xe, y = y, text = k == 0 ? 'DO' : 'WO', xloc = xloc.bar_index, style = label.style_label_left, color = color.new(color.white, 100), textcolor = global_text_color, size = size.tiny, text_font_family = global_font_family))
     0
-f_draw_kz() =>  // Kill Zones hari berjalan
-    if kz_ok
-        array<bool> on = array.from(kz_lo_on, kz_n1_on, kz_n2_on)
-        for k = 0 to 2
-            KzWin w = kz_rec.get(k)
-            if on.get(k) and not na(w.x1) and not na(w.h) and (na(vl_day0) or w.x1 >= vl_day0)
-                int x2 = math.max(nz(w.x2, w.x1), w.x1) + 1
-                bin.bin_box.push(box.new(left = w.x1, top = w.h, right = x2, bottom = w.l, xloc = xloc.bar_index, border_color = color.new(color.white, 100), border_width = 0, bgcolor = kz_col))
-                bin.bin_lbl.push(label.new(x = int(math.round((w.x1 + x2) / 2.0)), y = w.h, text = w.name, xloc = xloc.bar_index, style = label.style_label_down, color = color.new(color.white, 100), textcolor = global_text_color, size = size.tiny, text_font_family = global_font_family))
-    0
 f_draw_ss() =>  // tag SS di panel HTF1
     if ss_show and smt_on and htf1_cfg.show and ss_o.size() > 0
         for c in htf_1_candles
@@ -2432,6 +2392,26 @@ f_draw_sf() =>  // SMT Fill di chart: kotak FVG (bar tengah -> bar fill) + garis
                 color c = e.bull ? sf_col_bull : sf_col_bear
                 bin.bin_ln.push(line.new(x1 = ca.wick_x, y1 = e.y1, x2 = cb.wick_x, y2 = e.y2, xloc = xloc.bar_index, color = c, style = line.style_solid, width = smt_line_width_input))
     0
+f_sc_live(bool pane) =>  // C2ˢ yang sedang terbentuk (C2 berjalan): garis abu putus-putus, tanpa label
+    if smt_on and smt_lc == 'Live' and cisd_show and fm_valid and fmset.candles.size() > 1 and (pane ? smt_pane and htf1_cfg.show : smt_chart)
+        FmCandle c2 = fmset.candles.get(0)
+        FmCandle c1 = fmset.candles.get(1)
+        color lc = color.new(color.gray, 30)
+        for bull in array.from(true, false)
+            bool no_sw = bull ? c2.l >= c1.l : c2.h <= c1.h
+            bool p1 = f_sc_pair(smt_t1, smt_s1_c, smt_sym1_inverse, bull)
+            bool p2 = smt_sym2_enable_input and f_sc_pair(smt_t2, smt_s2_c, smt_sym2_inverse, bull)
+            if no_sw and (p1 or p2)
+                if not pane
+                    int x1 = bull ? c1.l_idx : c1.h_idx
+                    if x1 >= bar_index - 4900
+                        bin.bin_ln.push(line.new(x1 = x1, y1 = bull ? c1.l : c1.h, x2 = bull ? c2.l_idx : c2.h_idx, y2 = bull ? c2.l : c2.h, xloc = xloc.bar_index, color = lc, style = line.style_dashed, width = 1))
+                else
+                    UDT_HTF_Candle a = f_fm_pane_candle(c1.o_idx)
+                    UDT_HTF_Candle b = f_fm_pane_candle(c2.o_idx)
+                    if not na(a) and not na(b) and not na(a.wick_x) and not na(b.wick_x)
+                        bin.bin_ln.push(line.new(x1 = a.wick_x, y1 = bull ? c1.l : c1.h, x2 = b.wick_x, y2 = bull ? c2.l : c2.h, xloc = xloc.bar_index, color = lc, style = line.style_dashed, width = 1))
+    0
 f_draw_pane_smt() =>
     if smt_on and hc_show and htf1_cfg.show and htf_1_candles.size() > 1
         f_hc_pane(hc_hist, hc_marks, hc_cur_o, smt_tc, smt_t1, smt_t2)
@@ -2511,10 +2491,11 @@ if barstate.islast
     f_fm_draw_pane_eq()  // [FM] Previous EQ (panel HTF1)
     f_draw_xeq()  // Expansion EQ (panel HTF1)
     f_draw_pane_smt()  // SMT (panel HTF1)
+    f_sc_live(false)  // C2ˢ berjalan (chart)
+    f_sc_live(true)  // C2ˢ berjalan (panel HTF1)
     f_draw_ss()  // Strength Switch
     f_draw_sf()  // SMT Fill (Mang Bob)
     f_draw_sl()  // Session Levels
-    f_draw_kz()  // Kill Zones
     f_draw_wk_op()  // Weekly Levels + Open Lines
     f_draw_htf1_open()  // HTF Open (chart -> panel HTF1)
     offset := f_run_htf_pane(htf_2_candles, htf2_cfg, offset, shared_htf_label_top, shared_htf_label_bottom, htf2_close_time, global_text_color, false)
