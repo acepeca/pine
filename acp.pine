@@ -1447,6 +1447,7 @@ type SfEvt
     float bt
     float bb
     int gx = na  // bar tengah FVG (kiri kotak); x1 / y1 = wick retrace sebelumnya
+    float sw = na  // swing ekspansi (high untuk bullish); ujung garis mengikuti retrace sampai swing ini ditembus
 var array<SfEvt> sf_evts = array.new<SfEvt>()
 bool sf_on = sf_show and smt_on and smt_req_tf == '' and (sf_where_in == 'Chart' or sf_where_in == 'Both')
 // FVG terakhir: indeks = aset * 2 + (bull ? 0 : 1); aset 0 = chart, 1 / 2 = simbol SMT
@@ -1485,6 +1486,26 @@ f_lt_roll(int a, float h, float l, float h2, float l2) =>
     0
 // Langkah 2: nilai gap chart yang belum dinilai. Fill = tepat satu aset yang masuk gap di bar ini;
 // gap simbol berpasangan bila terbentuk dalam ±1 bar; gap terus dipantau selama retrace (sampai fill, terisi penuh, atau gap baru).
+// extreme chart dari bar from_idx sampai bar ini (swing ekspansi FVG)
+f_sf_swing(int from_idx, bool bull) =>
+    float r = na
+    if not na(from_idx)
+        for off = 0 to math.min(math.max(bar_index - from_idx, 0), 2000)
+            r := na(r) ? (bull ? high[off] : low[off]) : (bull ? math.max(r, high[off]) : math.min(r, low[off]))
+    r
+// fill yang masih diperpanjang: ujung garis mengikuti wick terdalam retrace; berhenti saat swing ditembus atau chart masuk ke gap
+var array<SfEvt> sf_live = array.new<SfEvt>(2)
+var array<SfEvt> hp_live = array.new<SfEvt>(2)
+f_sf_extend(array<SfEvt> lv, float h, float l, int x) =>
+    for k = 0 to 1
+        SfEvt e = lv.get(k)
+        if not na(e) and not na(h) and not na(l)
+            if e.bull ? (h > e.sw or l <= e.bt) : (l < e.sw or h >= e.bb)
+                lv.set(k, na)
+            else if e.bull ? l < e.y2 : h > e.y2
+                e.x2 := x
+                e.y2 := e.bull ? l : h
+    0
 f_sf_eval() =>
     for k = 0 to 1
         bool bull = k == 0
@@ -1507,7 +1528,9 @@ f_sf_eval() =>
                 lt_res.set(ci, true)
                 int x1 = na(rx) ? bar_index - 1 : lt_rxi.get(ci)
                 float y1 = na(rx) ? (bull ? low[1] : high[1]) : rx
-                sf_evts.push(SfEvt.new(bull = bull, x1 = x1, y1 = y1, x2 = bar_index, y2 = bull ? low : high, bt = lt_top.get(ci), bb = lt_bot.get(ci), gx = lt_x.get(ci)))
+                SfEvt ne = SfEvt.new(bull = bull, x1 = x1, y1 = y1, x2 = bar_index, y2 = bull ? low : high, bt = lt_top.get(ci), bb = lt_bot.get(ci), gx = lt_x.get(ci), sw = f_sf_swing(lt_x.get(ci) - 1, bull))
+                sf_evts.push(ne)
+                sf_live.set(k, ne)
                 while sf_evts.size() > 10
                     sf_evts.shift()
             else if na(rx) or (bull ? low < rx : high > rx)
@@ -1534,6 +1557,7 @@ bool sfp_on = sf_show and smt_on and (sf_where_in == 'Pane' or sf_where_in == 'B
 // Pada candle HTF1 baru, sebelum SmtRoll: tracker memegang candle yang baru tutup (h / l), sebelumnya (prev), dan p2. o = o_idx candle itu.
 f_sfp_close(int o) =>
     if sfp_on and not na(o) and not na(smt_tc.h)
+        f_sf_extend(hp_live, smt_tc.h, smt_tc.l, o)  // perpanjang fill panel dengan candle yang baru close
         array<SmtTracker> ts = array.from(smt_tc, smt_t1, smt_t2)
         // 1) sentuhan candle ini
         for a = 0 to 2
@@ -1562,7 +1586,9 @@ f_sfp_close(int o) =>
                     hp_res.set(k, true)
                 else if n_in == 1
                     hp_res.set(k, true)
-                    hp_evts.push(SfEvt.new(bull = bull, x1 = na(rx) ? hp_prev_o : hp_rxo.get(k), y1 = na(rx) ? (bull ? smt_tc.prev_l : smt_tc.prev_h) : rx, x2 = o, y2 = bull ? smt_tc.l : smt_tc.h, bt = hp_top.get(k), bb = hp_bot.get(k), gx = hp_x.get(k)))
+                    SfEvt ne = SfEvt.new(bull = bull, x1 = na(rx) ? hp_prev_o : hp_rxo.get(k), y1 = na(rx) ? (bull ? smt_tc.prev_l : smt_tc.prev_h) : rx, x2 = o, y2 = bull ? smt_tc.l : smt_tc.h, bt = hp_top.get(k), bb = hp_bot.get(k), gx = hp_x.get(k), sw = f_sf_swing(hp_x.get(k), bull))
+                    hp_evts.push(ne)
+                    hp_live.set(k, ne)
                     while hp_evts.size() > 10
                         hp_evts.shift()
                 else if na(rx) or (bull ? smt_tc.l < rx : smt_tc.h > rx)
@@ -1678,6 +1704,7 @@ if smt_on and fm_in_win
         f_lt_touch(1, smt_s1_h, smt_s1_l)
         if smt_sym2_enable_input
             f_lt_touch(2, smt_s2_h, smt_s2_l)
+        f_sf_extend(sf_live, high, low, bar_index)
         f_sf_eval()
         f_lt_roll(0, high, low, high[2], low[2])
         f_lt_roll(1, smt_s1_h, smt_s1_l, smt_s1_h[2], smt_s1_l[2])

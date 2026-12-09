@@ -3,6 +3,7 @@ File indikator: acp.pine
 Urutan: terbaru di atas. Huruf setelah nomor versi = urutan revisi (a, b, c ... z, aa, ab).
 
 === Mark IV, Mark III, Mark II bj-bp ===
+[Mark IV bf] SMT Fill: ujung garis mengikuti wick terdalam retrace setelah fill, sampai swing ekspansi ditembus atau chart masuk ke gap-nya. Chart dan panel HTF1.
 [Mark IV be] Sweep yang sudah terjadi gugur lagi bila candle tertutup berikutnya close melewati levelnya. Baru: potential sweep candle berjalan (putus-putus), hilang selama harga di luar level, muncul lagi saat kembali ke dalam.
 [Mark IV bd] Sweep HTF: disembunyikan selama harga di luar levelnya, muncul lagi saat harga kembali ke dalam range (tidak gugur permanen).
 [Mark IV bc] Sweep panel HTF1 / HTF2 dan HTF2 Sweep chart: satu sweep per sisi (high dan low bersamaan, seperti Po3); hanya candle tertutup, candle berjalan tidak menghapus sweep yang sudah terjadi.
