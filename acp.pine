@@ -2144,7 +2144,7 @@ f_fm_draw_pane_labels() =>
                                 bin.bin_lbl.push(label.new(x = c.wick_x, y = sl.is_bullish ? c.l : c.h, text = sl.is_bullish ? ' \n' + psp_sym_txt : psp_sym_txt + '\n ', xloc = xloc.bar_index, style = sl.is_bullish ? label.style_label_up : label.style_label_down, color = color.new(color.white, 100), textcolor = f_psp_col(oi), size = psp_sym_size, text_font_family = global_font_family))
                                 tagged.push(oi)
                             bool t_psp = k > 0 and not c2x and f_psp_tag(oi, true) != ''
-                            bool t_smt = k > 0 and not c2x and f_smt_tag(sl, k, true) != ''
+                            bool t_smt = false  // tag SMT di panel HTF1 dihapus (garis SMT sudah terlihat)
                             if (t_psp or t_smt) and not tagged.includes(oi)
                                 string tg = t_psp and t_smt ? 'PSP+SMT' : t_psp ? 'PSP' : 'SMT'
                                 color tc = t_psp ? f_psp_col(oi) : smt_pane_color_input
