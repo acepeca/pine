@@ -55,16 +55,16 @@ htf_sweeps_tf_1_show = input.bool(true, 'Show HTF1 Pane', inline = 'TF1_pane', g
 htf_sweeps_tf_1_number = input.int(4, 'Candles', minval = 1, maxval = 60, inline = 'TF1_pane', group = gProf, active = htf_sweeps_tf_1_show)
 htf_sweeps_tf_2_show = input.bool(true, 'Show HTF2 Pane', inline = 'TF2_pane', group = gProf)
 htf_sweeps_tf_2_number = input.int(4, 'Candles', minval = 1, maxval = 60, inline = 'TF2_pane', group = gProf, active = htf_sweeps_tf_2_show)
-htf_sweeps_tf_2_custom_tf = input.string('4h', 'HTF2 Timeframe', options = ['Sync HTF1', '5m', '15m', '30m', '1h', '90m', '2h', '3h', '4h', '6h', '7h', '12h', 'D', '3D', 'W', 'M', '3M', '6M', '12M'], group = gProf, active = htf_sweeps_tf_2_show, tooltip = 'Sync HTF1 (persis Po3): 15m→1H, 30m→4H, 1H→4H, 90m→6H, 4H→D, 7H→D, D→W, W→M, M→W (seperti Po3 di chart D), 3M→12M; mengikuti pairing HTF1 (Automatic / FM / MD / Custom). Tanpa model HTF1: 7H. Fixed timeframe for HTF2 (does not follow the chart timeframe). The HTF2 pane is hidden when the chart timeframe is not below it. It is shown whatever HTF1 is. 7H only: the New York open time under the pane candles (18:00, 01:00, 08:00; none on the short 15:00 candle).')
+htf_sweeps_tf_2_custom_tf = input.string('7h', 'HTF2 Timeframe', options = ['Sync HTF1', '5m', '15m', '30m', '1h', '90m', '2h', '3h', '4h', '6h', '7h', '12h', 'D', '3D', 'W', 'M', '3M', '6M', '12M'], group = gProf, active = htf_sweeps_tf_2_show, tooltip = 'Sync HTF1 (persis Po3): 15m→1H, 30m→4H, 1H→4H, 90m→6H, 4H→D, 7H→D, D→W, W→M, M→W (seperti Po3 di chart D), 3M→12M; mengikuti pairing HTF1 (Automatic / FM / MD / Custom). Tanpa model HTF1: 7H. Fixed timeframe for HTF2 (does not follow the chart timeframe). The HTF2 pane is hidden when the chart timeframe is not below it. It is shown whatever HTF1 is. 7H only: the New York open time under the pane candles (18:00, 01:00, 08:00; none on the short 15:00 candle).')
 
 // HTF CANDLES
 htf_sweeps_offset = input.int(18, 'Distance from Candles      ', group = gCand, minval = 1)
 htf_sweeps_distance_between = input.int(8, 'Distance Between HTFs      ', minval = 2, group = gCand)
 htf_candle_width_input = input.int(1, 'Candles Width          ', minval = 1, maxval = 5, group = gCand)
-bull_color = input.color(color.new(#4caf4f, 30), 'Body  ', inline = 'body', group = gCand)
-bear_color = input.color(#000000, '', inline = 'body', group = gCand)
+bull_color = input.color(color.new(#ffffff, 30), 'Body  ', inline = 'body', group = gCand)
+bear_color = input.color(#b8b8b8, '', inline = 'body', group = gCand)
 bull_border_color = input.color(#000000, 'Border ', inline = 'border', group = gCand)
-bear_border_color = input.color(#4a4a4a, '', inline = 'border', group = gCand)
+bear_border_color = input.color(#5d606b, '', inline = 'border', group = gCand)
 bull_wick_color = input.color(#000000, 'Wick  ', inline = 'wick', group = gCand)
 bear_wick_color = input.color(#000000, '', inline = 'wick', group = gCand)
 htf_label_show = input.bool(true, 'HTF Label', inline = 'htflbl', group = gCand)
@@ -89,8 +89,8 @@ xeq_show = input.bool(true, 'Expansion EQ (HTF1 Pane)', inline = 'XEQ', group = 
 
 // SETUP CUSTOMISATION (HTF 1)
 cisd_display_cap = input.int(1, 'Display Cap', minval = 1, maxval = 50, group = gSetup, tooltip = 'How many of the newest setups whose C2 has closed with a CISD keep their line (newest C2 first, both directions). 1 = a new setup removes every older CISD. A setup that turned void / xC2 still uses its slot and draws nothing, so older lines do not come back. A CISD still forming inside C2 is drawn on top and does not count.')
-fm_lbl_where = input.string('Both', 'C-Labels', options = ['Chart', 'Pane', 'Both', 'Off'], group = gSetup, tooltip = 'Where the C1-C4 labels go: Chart = on the chart, Pane = on the HTF1 pane candles (when the HTF1 pane is shown), Both, Off. Labels on the wick of each candle of the setups whose CISD uses a Display Cap slot: C1 at the swept high / low, C2 at the C2 extreme, C3 / C4 on the edge of their T-Spot (bottom = bullish, top = bearish, one bar right of its left side; chart only), otherwise at the high (bearish) or low (bullish) of that candle. They stay when the setup turns invalid, until a newer setup takes the slot. Invalid colour: C2 + C3 on xC2 (C3 beyond the C2 extreme), C3 when C3 closed back beyond the swept C1 level, C4 on xC4 (C4 beyond the C3 extreme).')
-fm_lbl_size_input = input.string('Tiny', 'Size', options = ['Tiny', 'Small', 'Normal'], inline = 'CLBL2', group = gSetup)
+fm_lbl_where = input.string('Chart', 'C-Labels', options = ['Chart', 'Pane', 'Both', 'Off'], group = gSetup, tooltip = 'Where the C1-C4 labels go: Chart = on the chart, Pane = on the HTF1 pane candles (when the HTF1 pane is shown), Both, Off. Labels on the wick of each candle of the setups whose CISD uses a Display Cap slot: C1 at the swept high / low, C2 at the C2 extreme, C3 / C4 on the edge of their T-Spot (bottom = bullish, top = bearish, one bar right of its left side; chart only), otherwise at the high (bearish) or low (bullish) of that candle. They stay when the setup turns invalid, until a newer setup takes the slot. Invalid colour: C2 + C3 on xC2 (C3 beyond the C2 extreme), C3 when C3 closed back beyond the swept C1 level, C4 on xC4 (C4 beyond the C3 extreme).')
+fm_lbl_size_input = input.string('Small', 'Size', options = ['Tiny', 'Small', 'Normal'], inline = 'CLBL2', group = gSetup)
 fm_lbl_valid = input.color(#000000, 'Valid', inline = 'CLBL2', group = gSetup)
 fm_lbl_invalid = input.color(#F23645, 'Invalid', inline = 'CLBL2', group = gSetup)
 c2_weak_col = input.color(#2962ff, 'No CISD in C2', inline = 'CLBL2', group = gSetup, tooltip = 'C2 label colour when the CISD did not trigger before C2 closed (it came in C3). Replay XAU 2025-26: CISD inside C2 -> C3 expands 61-67% / C2 holds 71-78%; no CISD by C2 close -> 44-52% / 45-58%.')
@@ -100,7 +100,7 @@ h2_sweep_where = input.string('Both', 'HTF2 Sweep', options = ['Chart', 'Pane', 
 cisd_bull_clr = input.color(color.new(#2962ff, 0), '', inline = 'CISD', group = gSetup)
 cisd_bear_clr = input.color(color.new(#cd0030, 0), '', inline = 'CISD', group = gSetup)
 cisd_show = input.bool(true, 'Enable CISD', tooltip = 'FM rules on the HTF1 timeframe (also when the HTF1 pane is hidden). Level = open of the opposing candle run traced back from the C2 extreme; triggers on a body close through it in C2 (once the sweep is back inside) or in C3; no trigger by the C3 close = dropped. Until C3 closes: C3 closing back beyond the swept C1 level, or a C3 wick beyond the C2 extreme (protected swing), voids the setup and hides its CISD.', inline = 'CISD', group = gSetup)
-cisd_line_width = input.int(1, 'CISD Line Width', minval = 1, maxval = 5, inline = 'CISD', group = gSetup)
+cisd_line_width = input.int(2, 'CISD Line Width', minval = 1, maxval = 5, inline = 'CISD', group = gSetup)
 fm_eq_color = input.color(color.new(#000000, 0), '', inline = 'PEQ', group = gSetup)
 fm_eq_show = input.bool(true, 'Previous EQ', tooltip = 'EQ of the previous candle, for the valid setups that use a Display Cap slot with a triggered CISD: C2 EQ across C3, C3 mid across C4. C2 EQ: sweep wick bigger than the body -> middle of the sweep wick (low to the lower body edge for bullish, high to the upper body edge for bearish), otherwise (high + low) / 2. C3 and the running-candle EQ always use (high + low) / 2. The HTF2 pane also shows the C2 EQ across the running C3 of its newest swing (Draw On Both / HTF Pane). On the running candle the line already reaches its end (the next vertical line). On xC4 (C4 beyond the C3 extreme) the C3 mid stops at that bar in the Invalid C-Label colour. None for void / xC2 setups. The mid of the previous HTF1 candle is also drawn across the running HTF1 candle, with or without a setup. HTF1 pane: from the wick of the previous candle to the end of the candle + 2 bars.', inline = 'PEQ', group = gSetup)
 string fm_eq_style_input = 'Dotted'  // fixed
@@ -135,7 +135,7 @@ h3_sep_in = input.string('Dotted', 'Separator', options = ['Solid', 'Dashed', 'D
 h3_sep_width = input.int(1, 'Width', options = [1, 2, 3], inline = 'h3sep', group = gH3)
 pw_show = input.bool(false, 'Weekly Levels', group = gH3, tooltip = 'PW-H / PW-L / PW-EQ of last week (EQ = 50%, the weekly T-Spot line of Mang Bob), same colour / style as the PD levels, from the bar of the extreme to 10 bars past the last bar. Built from the chart candles (weekly boundary of the chart symbol). Not drawn when Timeframe above is Weekly.')
 op_mode_in = input.string('18:00 NY', 'Open Lines', options = ['18:00 NY', 'Midnight NY', 'Chart', 'Off'], inline = 'op', group = gH3, tooltip = 'DO = open of the running day, WO = open of the running week, horizontal line from the open bar to 10 bars past the last bar, in the Global Text Color. 18:00 NY = the GxT day (4H 18 / 22 / 02 / 06 / 10 / 14), week from Sunday 18:00 NY, the same on every broker. Midnight NY = true day open, week from Monday 00:00 NY. Chart = the daily / weekly candle of the chart symbol (e.g. OANDA 17:00). Intraday charts only.')
-op_style_in = input.string('Dashed', '', options = ['Solid', 'Dashed', 'Dotted'], inline = 'op', group = gH3)
+op_style_in = input.string('Dotted', '', options = ['Solid', 'Dashed', 'Dotted'], inline = 'op', group = gH3)
 
 // LIQUIDITY
 sl_show = input.bool(false, 'Enable Session Levels', group = gLiq, tooltip = 'High and low of the most recent Asia and London session. A running session updates live. Unswept level: line from the bar of the high / low to 10 bars past the last bar, name on the right. Swept level (a later wick takes it): the line stops at the sweeping bar and uses the Swept style. Only the latest instance of each session is kept (max 8 lines). Intraday charts up to 1H; no request.')
@@ -152,7 +152,7 @@ smt_mode_input = input.string('Manual', 'SMT Mode', options = ['Automatic', 'Man
 smt_sym1_manual_input = input.symbol('ESAFX:XAGUSD', '1.', inline = 'smt_sym1', group = gCorr)
 smt_sym1_inverse_input = input.bool(false, 'Inverse', inline = 'smt_sym1', group = gCorr)
 smt_sym2_enable_input = input.bool(true, 'Second SMT', inline = 'smt_sym2', group = gCorr, tooltip = 'Off = one symbol (label SMT, one request). On = a second symbol (one more request); the label then names the pair(s).')
-smt_sym2_manual_input = input.symbol('OANDA:XAUEUR', '2.', inline = 'smt_sym2', group = gCorr, active = smt_sym2_enable_input and smt_mode_input == 'Manual')
+smt_sym2_manual_input = input.symbol('OANDA:XAUGBP', '2.', inline = 'smt_sym2', group = gCorr, active = smt_sym2_enable_input and smt_mode_input == 'Manual')
 smt_sym2_inverse_input = input.bool(false, 'Inverse', inline = 'smt_sym2', group = gCorr, active = smt_sym2_enable_input and smt_mode_input == 'Manual')
 
 // SMT DETECTION
@@ -170,6 +170,7 @@ sf_col_bull = input.color(#0096ff, '', inline = 'sf', group = gSMTd)  // warna G
 sf_col_bear = input.color(#f7525f, '', inline = 'sf', group = gSMTd)
 sf_show = input.bool(true, 'SMT Fill', inline = 'sf', group = gSMTd, tooltip = 'Continuation. Bar by bar on the chart timeframe (and per closed HTF1 candle in the pane), the last FVG per side on the chart and on the SMT symbols (a symbol gap pairs with the chart gap when it formed within 1 bar / candle). SMT Fill = the first bar where only an SMT symbol trades into its gap while the chart stays out of its own: the chart is the strong asset, the lagging asset fills. The gap is watched for the whole retrace (until a fill, a full fill or a newer gap). When the chart alone fills its gap nothing is drawn (replay 15m XAU 2026: chart strong 66% continue vs 30% for a plain FVG touch; chart filling 33%). Drawn: chart = the FVG box from its middle bar to the fill bar + a solid line wick to wick from the previous retrace extreme to the fill bar (Mang Bob); HTF1 pane = the same line between pane candles. No extra request.')
 sf_where_in = input.string('Both', '', options = ['Chart', 'Pane', 'Both'], inline = 'sf', group = gSMTd)
+sf_min = input.float(0.3, 'SMT Fill Min Gap (× ATR)', minval = 0, maxval = 2, step = 0.05, group = gSMTd, tooltip = 'Only gaps at least this tall count for SMT Fill: x the average candle range of the last 14 candles (chart timeframe on the chart, HTF1 candles in the pane). 0 = every gap. Replay 15m XAU 2026: 0 -> 66% continue (n 396), 0.3 -> 72% (n 217).')
 sf_show_n = input.int(1, 'Show', minval = 1, maxval = 10, inline = 'sf', group = gSMTd, tooltip = 'How many of the newest SMT Fills are drawn on the chart (1 = only the last). The HTF1 pane shows every stored fill whose candles are in the pane.')
 
 // HTF PSP
@@ -1456,6 +1457,8 @@ var array<bool> lt_res = array.new<bool>(6, false)  // gap chart sudah dinilai
 var array<bool> lt_in = array.new<bool>(6, false)   // wick masuk ke gap di bar ini
 var array<float> lt_rx = array.new<float>(6, na)  // extreme retrace sejak gap terbentuk (chart)
 var array<int> lt_rxi = array.new<int>(6, na)
+var array<float> lt_atr = array.new<float>(6, na)  // rata-rata range 14 bar saat gap terbentuk
+float sf_atr = ta.sma(high - low, 14)
 // Langkah 1: sentuhan bar ini
 f_lt_touch(int a, float h, float l) =>
     for k = 0 to 1
@@ -1478,6 +1481,7 @@ f_lt_roll(int a, float h, float l, float h2, float l2) =>
                 lt_x.set(i, bar_index - 1)
                 lt_res.set(i, false)
                 lt_rx.set(i, na)
+                lt_atr.set(i, sf_atr)
     0
 // Langkah 2: nilai gap chart yang belum dinilai. Fill = tepat satu aset yang masuk gap di bar ini;
 // gap simbol berpasangan bila terbentuk dalam ±1 bar; gap terus dipantau selama retrace (sampai fill, terisi penuh, atau gap baru).
@@ -1496,6 +1500,8 @@ f_sf_eval() =>
                         n_in += 1
             float rx = lt_rx.get(ci)
             if n_in == 1 and lt_in.get(ci)  // chart sendiri yang mengisi (aset tertinggal): tidak digambar, gap selesai
+                lt_res.set(ci, true)
+            else if n_in == 1 and lt_top.get(ci) - lt_bot.get(ci) < sf_min * nz(lt_atr.get(ci), 0)  // gap terlalu tipis
                 lt_res.set(ci, true)
             else if n_in == 1
                 lt_res.set(ci, true)
@@ -1521,6 +1527,8 @@ var int hp_prev_o = na
 var array<int> hp_seq = array.new<int>(6, na)  // nomor urut candle tengah FVG (pasangan ±1 candle)
 var array<float> hp_rx = array.new<float>(6, na)   // extreme retrace sejak gap terbentuk (chart)
 var array<int> hp_rxo = array.new<int>(6, na)
+var array<float> hp_atr = array.new<float>(6, na)  // rata-rata range 14 candle HTF1 saat gap terbentuk
+var array<float> hp_rng = array.new<float>()
 var array<int> hp_cnt = array.from(0)  // penghitung candle (array: global tidak bisa diubah dari fungsi)
 bool sfp_on = sf_show and smt_on and (sf_where_in == 'Pane' or sf_where_in == 'Both')
 // Pada candle HTF1 baru, sebelum SmtRoll: tracker memegang candle yang baru tutup (h / l), sebelumnya (prev), dan p2. o = o_idx candle itu.
@@ -1550,6 +1558,8 @@ f_sfp_close(int o) =>
                 float rx = hp_rx.get(k)
                 if n_in == 1 and hp_in.get(k)  // chart sendiri yang mengisi: tidak digambar
                     hp_res.set(k, true)
+                else if n_in == 1 and hp_top.get(k) - hp_bot.get(k) < sf_min * nz(hp_atr.get(k), 0)  // gap terlalu tipis
+                    hp_res.set(k, true)
                 else if n_in == 1
                     hp_res.set(k, true)
                     hp_evts.push(SfEvt.new(bull = bull, x1 = na(rx) ? hp_prev_o : hp_rxo.get(k), y1 = na(rx) ? (bull ? smt_tc.prev_l : smt_tc.prev_h) : rx, x2 = o, y2 = bull ? smt_tc.l : smt_tc.h, bt = hp_top.get(k), bb = hp_bot.get(k), gx = hp_x.get(k)))
@@ -1575,6 +1585,10 @@ f_sfp_close(int o) =>
                         hp_seq.set(i, hp_cnt.get(0) - 1)
                         hp_res.set(i, false)
                         hp_rx.set(i, na)
+                        hp_atr.set(i, hp_rng.size() > 0 ? hp_rng.avg() : na)
+        hp_rng.push(smt_tc.h - smt_tc.l)
+        while hp_rng.size() > 14
+            hp_rng.shift()
         hp_cnt.set(0, hp_cnt.get(0) + 1)
     0
 

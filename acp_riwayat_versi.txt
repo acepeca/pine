@@ -3,6 +3,7 @@ File indikator: acp.pine
 Urutan: terbaru di atas. Huruf setelah nomor versi = urutan revisi (a, b, c ... z, aa, ab).
 
 === Mark IV, Mark III, Mark II bj-bp ===
+[Mark IV bb] SMT Fill: opsi Min Gap (× rata-rata range 14 candle, default 0.3), replay 15m 66% -> 72%. Default = pengaturan pengguna: HTF2 7H, candle panel putih / abu #b8b8b8, border bearish #5d606b, C-Labels Chart, Small, CISD width 2, Open Lines dotted, SMT 2 = OANDA:XAUGBP.
 [Mark IV ba] Tag teks SMT / PSP+SMT di panel HTF1 dihapus; tag PSP tetap.
 [Mark IV az] Strength Switch: hanya dari Candle SMT dengan candle tepat sebelumnya; tag SS di tengah garis Candle SMT-nya dan hilang bersama garisnya.
 [Mark IV ay] Candle SMT HTF1: opsi Lookback (1-5, default 3, seperti Po3); mode SMT Live juga menilai candle HTF1 berjalan (garis putus-putus).
