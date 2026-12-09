@@ -705,6 +705,7 @@ type FmSetup
     string smt2_sym = ''
     float c1_open  // open C1 (syarat C2⁺)
     bool cisd_in_c2 = true  // CISD sudah terpicu saat C2 close (TLM C2 reversal); false = CISD baru di C3
+    bool smt_case = false  // C2ˢ: chart tidak menyapu C1, aset pasangan yang menyapu lalu close kembali (swing via SMT)
 
 type FmSet
     array<FmCandle> candles
@@ -713,8 +714,9 @@ type FmSet
     FmSetup live_bullish
     bool has_live_bearish = false
     bool has_live_bullish = false
+    array<FmSetup> live_s  // setup C2ˢ yang sedang di C3
 
-var FmSet fmset = FmSet.new(candles = array.new<FmCandle>(), setups = array.new<FmSetup>())
+var FmSet fmset = FmSet.new(candles = array.new<FmCandle>(), setups = array.new<FmSetup>(), live_s = array.new<FmSetup>())
 var int fm_htf_sec = f_htf_seconds(actual_tf_1)
 bool fm_valid = actual_tf_1 != '' and not na(fm_htf_sec) and tf_sec < fm_htf_sec
 string fm_tf_safe = fm_valid ? actual_tf_1 : timeframe.period
@@ -940,6 +942,11 @@ method FmMonitor(FmSet cs, bool on_htf_open) =>
                 cs.has_live_bearish := FmCloseSide(cs, cs.live_bearish, false)
             if cs.has_live_bullish
                 cs.has_live_bullish := FmCloseSide(cs, cs.live_bullish, true)
+            if cs.live_s.size() > 0  // C3 dari setup C2ˢ close
+                for i = cs.live_s.size() - 1 to 0
+                    FmSetup ss = cs.live_s.get(i)
+                    if not FmCloseSide(cs, ss, ss.is_bullish)
+                        cs.live_s.remove(i)
         cs.candles.unshift(FmCandle.new(o = open, c = close, h = high, l = low, o_idx = bar_index, h_idx = bar_index, l_idx = bar_index))
         while cs.candles.size() > 6  // C2 .. C-3 (Formation Liquidity melihat mundur sampai C-2)
             cs.candles.pop()
@@ -974,6 +981,16 @@ method FmMonitor(FmSet cs, bool on_htf_open) =>
                 cs.has_live_bullish := true
         else
             cs.live_bullish := FmTrackSide(cs, cs.live_bullish, true, on_htf_open)
+    if cs.live_s.size() > 0  // pelacakan C3 setup C2ˢ; protected swing patah -> xC2 (tidak ada setup pengganti)
+        for i = cs.live_s.size() - 1 to 0
+            FmSetup ss = cs.live_s.get(i)
+            if ss.is_bullish ? low < ss.c2_extreme : high > ss.c2_extreme
+                if ss.cisd_triggered
+                    ss.is_invalid := true
+                    cs.setups.unshift(ss)
+                cs.live_s.remove(i)
+            else
+                FmTrackSide(cs, ss, ss.is_bullish, on_htf_open)
     cs
 
 method FmUpdate(FmSet cs) =>
@@ -1566,9 +1583,71 @@ f_sfp_close(int o) =>
         hp_cnt.set(0, hp_cnt.get(0) + 1)
     0
 
+// C2ˢ (Mang Bob Lecture 5: swing sah lewat crack in correlation): saat C3 dibuka, chart TIDAK menyapu high / low C1,
+// aset pasangan menyapu level C1-nya lalu close kembali ke dalam, dan C2 chart kuat (body searah, close melewati open C1).
+// Replay 4H XAU 2025-26: C3 ekspansi 68%, C2 bertahan 75% (n 356); tanpa syarat C2 kuat 46% / 41%.
+f_sc_pair(SmtTracker t, float c2c, bool inv, bool bull) =>
+    bool b = inv ? not bull : bull
+    bool r = false
+    if not na(t.h) and not na(t.l) and not na(t.prev_h) and not na(t.prev_l) and not na(c2c)
+        r := b ? (t.l < t.prev_l and c2c > t.prev_l) : (t.h > t.prev_h and c2c < t.prev_h)
+    r
+f_sc_new() =>
+    if cisd_show and fm_valid and fmset.candles.size() > 2
+        FmCandle c2 = fmset.candles.get(1)
+        FmCandle c1 = fmset.candles.get(2)
+        for bull in array.from(true, false)
+            bool no_sw = bull ? c2.l >= c1.l : c2.h <= c1.h
+            bool plus = bull ? c2.c > c2.o and c2.c > c1.o : c2.c < c2.o and c2.c < c1.o
+            bool p1 = f_sc_pair(smt_t1, smt_s1_c[1], smt_sym1_inverse, bull)
+            bool p2 = smt_sym2_enable_input and f_sc_pair(smt_t2, smt_s2_c[1], smt_sym2_inverse, bull)
+            if no_sw and plus and (p1 or p2)
+                FmSetup s = FmSetup.new()
+                s.smt_case := true
+                s.is_bullish := bull
+                s.is_confirmed := true
+                s.is_post_c2 := true
+                s.sweep_price := bull ? c1.l : c1.h
+                s.swept_o_idx := c1.o_idx
+                s.c1_idx := bull ? c1.l_idx : c1.h_idx
+                s.c1_open := c1.o
+                s.htf_candle_idx := c2.o_idx
+                s.sweep_bar_idx := c2.o_idx
+                s.htf_count := 2
+                s.c2_extreme := bull ? c2.l : c2.h
+                s.tracked_extreme := s.c2_extreme
+                s.extreme_bar_idx := bull ? c2.l_idx : c2.h_idx
+                s.c2_mid := f_c2_eq(bull, c2.o, c2.c, c2.h, c2.l)
+                s.c2_open := c2.o
+                s.c2_close := c2.c
+                s.c2_h := c2.h
+                s.c2_l := c2.l
+                s.c3_o_idx := bar_index
+                s.c3_open := open
+                s.smt1 := true
+                s.smt1_x1 := s.c1_idx
+                s.smt1_y1 := s.sweep_price
+                s.smt1_x2 := s.extreme_bar_idx
+                s.smt1_y2 := s.c2_extreme
+                s.smt1_sym := p1 and p2 ? smt_sym1_ticker + '/' + smt_sym2_ticker : p1 ? smt_sym1_ticker : smt_sym2_ticker
+                if FmSetLevel(s, s.extreme_bar_idx) and s.extreme_bar_idx + 1 <= bar_index - 1
+                    for b = s.extreme_bar_idx + 1 to bar_index - 1  // CISD sudah terpicu di dalam C2?
+                        int off = bar_index - b
+                        if off <= 500 and (bull ? close[off] > s.cisd_level : close[off] < s.cisd_level)
+                            s.cisd_triggered := true
+                            s.cisd_end_idx := b
+                            break
+                s.cisd_in_c2 := s.cisd_triggered
+                FmSetTSpot3(s)
+                fmset.live_s.push(s)
+                while fmset.live_s.size() > 4
+                    fmset.live_s.shift()
+    0
+
 if smt_on and fm_in_win
     if fm_new_htf and smt_roll_bar != bar_index
         smt_roll_bar := bar_index
+        f_sc_new()  // sebelum tracker digulir: tracker = C2 (h / l), C1 (prev)
         if hc_show
             f_hc_close(hc_hist, hc_marks, hc_cur_o, smt_tc, smt_t1, smt_t2, na, na)
         f_sfp_close(hc_cur_o)
@@ -1840,6 +1919,9 @@ f_fm_slots() =>
         for hs in fmset.setups
             if hs.cisd_triggered and not (bias_filter == 'Hide' and f_bias_against(hs))
                 cand.push(hs)
+        for ls in fmset.live_s  // C2ˢ di C3
+            if ls.cisd_triggered and not (bias_filter == 'Hide' and f_bias_against(ls))
+                cand.push(ls)
         while slots.size() < cisd_display_cap and cand.size() > 0
             int bi = 0
             if cand.size() > 1
@@ -2011,7 +2093,7 @@ f_draw_fm_sweeps() =>
     if fm_sweep_show and cisd_show and fm_valid
         array<int> seen = array.new<int>()
         for sl in f_fm_slots()
-            bool failed = sl.is_invalid or sl.is_void or not na(sl.c2_brk_idx)  // sweep gagal (✕ / void) tidak digambar
+            bool failed = sl.is_invalid or sl.is_void or not na(sl.c2_brk_idx) or sl.smt_case  // sweep gagal (✕ / void) tidak digambar; C2ˢ: chart tidak menyapu
             if not failed and not seen.includes(sl.c1_idx)
                 seen.push(sl.c1_idx)
                 f_fm_sweep_ln(sl)
@@ -2020,7 +2102,7 @@ f_draw_fm_sweeps() =>
 f_smt_tag(FmSetup sl, int k, bool pane = false) =>  // ikut SMT = Chart / Pane / Both
     bool hit = false
     if k == 1
-        hit := sl.smt1
+        hit := sl.smt1 and not sl.smt_case  // C2ˢ sudah berarti SMT
     else if k == 2
         hit := sl.smt2
     else if k == 3 and not na(sl.c4_o_idx)
@@ -2042,7 +2124,7 @@ f_two_stage(FmSetup sl) =>  // 2 Stage SMT-PSP (Mang Bob): SMT atap (C1->C2 dan 
 f_c2_mark(FmSetup sl) =>  // ⁺ = C2 close searah setup dan melewati open C1; ² = 2 Stage SMT-PSP (menggantikan ² lama dan ∧ / ∨)
     bool two = f_two_stage(sl)
     bool strong = sl.is_post_c2 and not na(sl.c2_close) and not na(sl.c2_open) and not na(sl.c1_open) and (sl.is_bullish ? sl.c2_close > sl.c2_open and sl.c2_close > sl.c1_open : sl.c2_close < sl.c2_open and sl.c2_close < sl.c1_open)  // C2⁺: body C2 searah setup dan close melewati open C1
-    (strong ? '⁺' : '') + (two ? '²' : '')
+    (sl.smt_case ? 'ˢ' : strong ? '⁺' : '') + (two ? '²' : '')  // ˢ = swing via SMT (syarat C2 kuat sudah termasuk)
 f_fm_draw_labels() =>
     if fm_lbl_chart
         array<string> keys = array.new<string>()
