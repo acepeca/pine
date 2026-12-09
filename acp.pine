@@ -2218,28 +2218,32 @@ f_fm_pane_candle(int oi) =>
 // yang disapu ke candle berjalan + 2 bar, label = timeframe panel. Satu garis per panel.
 f_pane_sweep(array<UDT_HTF_Candle> cs, string tfl, bool pane_on = true, bool chart_on = false) =>  // chart_on: juga di chart (bar wick yang tersapu -> bar terakhir + 3)
     int n = cs.size()
-    if n > 1
+    if n > 2
         UDT_HTF_Candle rc = cs.get(0)
-        bool done = false
-        for i = 1 to n - 1  // indeks 0 = candle berjalan; pasangan terbaru di depan
-            if done
+        bool done_h = false  // satu sweep per sisi (high dan low bisa tampil bersamaan)
+        bool done_l = false
+        for i = 2 to n - 1  // indeks 0 = candle berjalan (tidak dihitung sebagai penyapu); pasangan terbaru di depan
+            if done_h and done_l
                 break
             UDT_HTF_Candle c1 = cs.get(i)
             UDT_HTF_Candle c2 = cs.get(i - 1)
             for k = 0 to 1
-                if done
-                    break
                 bool hi = k == 0
+                if hi ? done_h : done_l
+                    continue
                 float lvl = hi ? c1.h : c1.l
                 bool swept = hi ? (c2.h > c1.h and c2.c < c1.h) : (c2.l < c1.l and c2.c > c1.l)
-                if swept and i >= 2
-                    for j = 0 to i - 2  // candle berikutnya close (atau berada) di luar level -> hilang
+                if swept and i >= 3
+                    for j = 1 to i - 2  // candle tertutup berikutnya close di luar level -> hilang (candle berjalan tidak dihitung)
                         float cc = cs.get(j).c
                         if hi ? cc > lvl : cc < lvl
                             swept := false
                             break
                 if swept
-                    done := true
+                    if hi
+                        done_h := true
+                    else
+                        done_l := true
                     if pane_on and not na(c1.wick_x) and not na(rc.candle_rigth)
                         int x2 = math.max(rc.candle_rigth + 2, c1.wick_x + 1)
                         f_idx_ln(c1.wick_x, lvl, x2, lvl, htf_sweep_color, line.style_solid)
