@@ -3,6 +3,7 @@ File indikator: acp.pine
 Urutan: terbaru di atas. Huruf setelah nomor versi = urutan revisi (a, b, c ... z, aa, ab).
 
 === Mark IV, Mark III, Mark II bj-bp ===
+[Mark IV be] Sweep yang sudah terjadi gugur lagi bila candle tertutup berikutnya close melewati levelnya. Baru: potential sweep candle berjalan (putus-putus), hilang selama harga di luar level, muncul lagi saat kembali ke dalam.
 [Mark IV bd] Sweep HTF: disembunyikan selama harga di luar levelnya, muncul lagi saat harga kembali ke dalam range (tidak gugur permanen).
 [Mark IV bc] Sweep panel HTF1 / HTF2 dan HTF2 Sweep chart: satu sweep per sisi (high dan low bersamaan, seperti Po3); hanya candle tertutup, candle berjalan tidak menghapus sweep yang sudah terjadi.
 [Mark IV bb] SMT Fill: opsi Min Gap (× rata-rata range 14 candle, default 0.3), replay 15m 66% -> 72%. Default = pengaturan pengguna: HTF2 7H, candle panel putih / abu #b8b8b8, border bearish #5d606b, C-Labels Chart, Small, CISD width 2, Open Lines dotted, SMT 2 = OANDA:XAUGBP.
