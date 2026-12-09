@@ -3,6 +3,7 @@ File indikator: acp.pine
 Urutan: terbaru di atas. Huruf setelah nomor versi = urutan revisi (a, b, c ... z, aa, ab).
 
 === Mark IV, Mark III, Mark II bj-bp ===
+[Mark IV ar] HTF Gap Lines dihapus.
 [Mark IV aq] Label C2 abu-abu (No CISD in C2) bila CISD belum terpicu saat C2 close, sesuai TLM C2 Reversal. Replay: CISD di C2 61-67% ekspansi / 71-78% bertahan vs tanpa 44-52% / 45-58%.
 [Mark IV ap] Manip 4H lemah: (manip 02 → range 06) abu-abu, menggantikan tanda ?.
 [Mark IV ao] Rev lemah jadi hari Range: Bias – Range (↑/↓), netral (filter tidak aktif), abu-abu di status bar; 4H: Range (▼/▲). Replay: range lebih sempit, lebih sering ambil dua sisi.

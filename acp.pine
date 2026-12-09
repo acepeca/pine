@@ -86,10 +86,6 @@ htf_bull_fvg_color = input.color(color.new(#ff9800, 91), '', inline = 'htffvg', 
 htf_bear_fvg_color = input.color(color.new(#ff9800, 91), '', inline = 'htffvg', group = gCand)
 htf_fvg_show = input.bool(true, 'Pane FVG', tooltip = 'FVG on the HTF1 / HTF2 pane candles (GG rules). Bullish: low of the 3rd candle above the high of the 1st; bearish: high of the 3rd below the low of the 1st. Only once the 3rd candle has closed (no repaint), consecutive candles only (no gap over a session break). Box over the three candles (left edge of the 1st to right edge of the 3rd), between the 1st and 3rd candle, behind the candles. Pane only.', inline = 'htffvg', group = gCand)
 xeq_show = input.bool(true, 'Expansion EQ (HTF1 Pane)', inline = 'XEQ', group = gCand, tooltip = 'EQ (high + low) / 2 of the newest expansion candle in the HTF1 pane: body at least half of its range and a close beyond the previous candle (bullish: above its high, bearish: below its low). Same look as Previous EQ (its colour, style, width): from its wick to the end of the next candle + 2 bars, no label. Removed once a later closed candle closes beyond it (continuation failed: Mang Bob / Gareth 50% rule). Not drawn when it is the previous candle (Previous EQ already shows it).')
-gl_col_bull = input.color(#2962ff, '', inline = 'gl', group = gCand)
-gl_col_bear = input.color(#cd0030, '', inline = 'gl', group = gCand)
-gl_show = input.bool(true, 'HTF Gap Lines', inline = 'gl', group = gCand, tooltip = 'The FVG of the HTF1 and HTF2 pane candles projected on the chart: two lines (the gap edges), each from the chart bar where that high / low formed, to 6 bars past the last bar, number 1 (HTF1) or 2 (HTF2) at the end. Only gaps drawn in the pane (Pane FVG on, its candles still in the pane); per HTF only the unmitigated one nearest to price is shown; once price trades into it, its lines stop at that bar and turn dashed (like swept Session Levels) and it stays until an unmitigated gap of that HTF takes its place or its candles leave the pane. Colour by direction (bullish / bearish gap).')
-gl_style_in = input.string('Solid', '', options = ['Solid', 'Dashed', 'Dotted'], inline = 'gl', group = gCand)
 
 // SETUP CUSTOMISATION (HTF 1)
 cisd_display_cap = input.int(1, 'Display Cap', minval = 1, maxval = 50, group = gSetup, tooltip = 'How many of the newest setups whose C2 has closed with a CISD keep their line (newest C2 first, both directions). 1 = a new setup removes every older CISD. A setup that turned void / xC2 still uses its slot and draws nothing, so older lines do not come back. A CISD still forming inside C2 is drawn on top and does not count.')
@@ -504,39 +500,6 @@ htf_1_candles := f_update_htf_pane(htf_1_candles, htf1_cfg, htf_sweeps_tf_1_numb
 htf_2_candles := f_update_htf_pane(htf_2_candles, htf2_cfg, htf_sweeps_tf_2_number, htf2_runtime_on, false)
 htf3_runtime_on = actual_tf_3 == TF_7H ? bar_index > last_bar_index - math.min(perf_htf_runtime_bars, math.max(max_calc_bars, int(math.ceil((h3_total + 1) * TF_7H_SEC / tf_sec)))) : QTU.htfRuntimeOn(actual_tf_3, h3_total, tf_sec, perf_htf_runtime_bars, max_calc_bars, bar_index, last_bar_index)  // 7H seperti HTF1 / HTF2
 htf_3_candles := f_update_htf_pane(htf_3_candles, htf3_cfg, h3_total, htf3_runtime_on, false)
-
-// HTF GAP LINES: FVG candle HTF1 / HTF2 (3 candle tertutup) diproyeksikan ke chart; dibuang saat harga masuk ke gap (mitigasi)
-type GapLn
-    int lvl      // 1 = HTF1, 2 = HTF2
-    bool bull
-    float top
-    float bot
-    int xt       // bar chart tepi atas (bull: low candle 3, bear: low candle 1)
-    int xb       // bar chart tepi bawah (bull: high candle 1, bear: high candle 3)
-    int o1       // o_idx candle 1 (gap hanya digambar selama candle-nya masih ada di panel)
-    int mx = na  // bar mitigasi (na = belum)
-var array<GapLn> gl_gaps = array.new<GapLn>()
-f_gl_new(array<UDT_HTF_Candle> cs, int lvl) =>
-    if gl_show and cs.size() > 3 and cs.get(0).o_idx == bar_index
-        UDT_HTF_Candle c3 = cs.get(1)
-        UDT_HTF_Candle c2 = cs.get(2)
-        UDT_HTF_Candle c1 = cs.get(3)
-        if c2.o_idx - c1.c_idx <= 1 and c3.o_idx - c2.c_idx <= 1
-            if c3.l > c1.h
-                gl_gaps.push(GapLn.new(lvl = lvl, bull = true, top = c3.l, bot = c1.h, xt = c3.l_idx, xb = c1.h_idx, o1 = c1.o_idx))
-            if c3.h < c1.l
-                gl_gaps.push(GapLn.new(lvl = lvl, bull = false, top = c1.l, bot = c3.h, xt = c1.l_idx, xb = c3.h_idx, o1 = c1.o_idx))
-            while gl_gaps.size() > 20
-                gl_gaps.shift()
-    0
-f_gl_new(htf_1_candles, 1)
-f_gl_new(htf_2_candles, 2)
-if gl_show and gl_gaps.size() > 0
-    for i = gl_gaps.size() - 1 to 0
-        GapLn g = gl_gaps.get(i)
-        if na(g.mx) and (g.bull ? low <= g.top : high >= g.bot)  // mitigasi: garis berhenti di bar ini (seperti level sesi tersapu)
-            g.mx := bar_index
-
 // BIAS ENGINE: candle HTF3 kemarin (y) vs sebelumnya (p); berlaku selama belum close melewati EQ kemarin melawan bias
 int bias_dir = 0
 string bias_why = ''
@@ -2217,40 +2180,6 @@ f_draw_pane_sweeps() =>
 // Panel HTF1: high dan low candle tertutup terakhir, dari wick-nya ke tepi kanan candle berjalan + 2 bar
 // (tetap sebagai referensi juga saat candle berjalan menembusnya). Toggle Pane Sweep, warna Sweep Line.
 // Session Levels (chart): belum tersapu = sampai 10 bar setelah bar terakhir, nama di kanan; tersapu = berhenti di bar penyapu, nama di ujung
-f_draw_gl() =>  // gap HTF1 / HTF2 terdekat yang belum dimitigasi
-    if gl_show and gl_gaps.size() > 0
-        int xe = bar_index + 6
-        int back = bar_index - 4900
-        for lvl = 1 to 2
-            int bi = -1
-            float bd = na
-            array<UDT_HTF_Candle> pc = lvl == 1 ? htf_1_candles : htf_2_candles
-            bool pane_on = htf_fvg_show and (lvl == 1 ? htf1_cfg.show : htf2_cfg.show)
-            array<int> pos = array.new<int>()
-            for c in pc
-                pos.push(c.o_idx)
-            int mi = -1
-            for [j, g] in gl_gaps
-                if g.lvl == lvl and pane_on and pos.includes(g.o1)  // hanya gap yang tergambar di panel
-                    if na(g.mx)
-                        float d = g.bull ? close - g.top : g.bot - close
-                        if na(bd) or d < bd
-                            bd := d
-                            bi := j
-                    else if mi < 0 or g.mx > gl_gaps.get(mi).mx
-                        mi := j
-            if bi < 0  // tidak ada gap yang belum dimitigasi: tampilkan yang terakhir dimitigasi
-                bi := mi
-            if bi >= 0
-                GapLn g = gl_gaps.get(bi)
-                color c = g.bull ? gl_col_bull : gl_col_bear
-                bool mit = not na(g.mx)
-                int x2 = mit ? math.max(g.mx, math.max(g.xt, g.xb) + 1) : xe
-                line_st = mit ? line.style_dashed : gl_style_in == 'Dashed' ? line.style_dashed : gl_style_in == 'Dotted' ? line.style_dotted : line.style_solid
-                bin.bin_ln.push(line.new(x1 = math.max(g.xt, back), y1 = g.top, x2 = x2, y2 = g.top, xloc = xloc.bar_index, color = c, style = line_st, width = 1))
-                bin.bin_ln.push(line.new(x1 = math.max(g.xb, back), y1 = g.bot, x2 = x2, y2 = g.bot, xloc = xloc.bar_index, color = c, style = line_st, width = 1))
-                bin.bin_lbl.push(label.new(x = x2, y = (g.top + g.bot) / 2.0, text = str.tostring(lvl), xloc = xloc.bar_index, style = label.style_label_left, color = color.new(color.white, 100), textcolor = c, size = size.tiny, text_font_family = global_font_family))
-    0
 f_op_st() =>
     op_style_in == 'Solid' ? line.style_solid : op_style_in == 'Dotted' ? line.style_dotted : line.style_dashed
 f_draw_wk_op() =>  // Weekly Levels + Open Lines
@@ -2484,7 +2413,6 @@ if barstate.islast
     f_draw_sf()  // SMT Fill (Mang Bob)
     f_draw_sl()  // Session Levels
     f_draw_kz()  // Kill Zones
-    f_draw_gl()  // HTF Gap Lines
     f_draw_wk_op()  // Weekly Levels + Open Lines
     f_draw_htf1_open()  // HTF Open (chart -> panel HTF1)
     offset := f_run_htf_pane(htf_2_candles, htf2_cfg, offset, shared_htf_label_top, shared_htf_label_bottom, htf2_close_time, global_text_color, false)
