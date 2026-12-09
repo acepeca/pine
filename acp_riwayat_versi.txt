@@ -3,6 +3,7 @@ File indikator: acp.pine
 Urutan: terbaru di atas. Huruf setelah nomor versi = urutan revisi (a, b, c ... z, aa, ab).
 
 === Mark IV, Mark III, Mark II bj-bp ===
+[Mark IV ay] Candle SMT HTF1: opsi Lookback (1-5, default 3, seperti Po3); mode SMT Live juga menilai candle HTF1 berjalan (garis putus-putus).
 [Mark IV ax] Garis C2ˢ live dihapus: C2ˢ hanya muncul setelah C2 close. Opsi SMT Live / Confirmed tetap untuk SMT C1→C2 setup chart.
 [Mark IV aw] Opsi SMT Live / Confirmed (default Live): Live = SMT C1→C2 yang berjalan + C2ˢ yang sedang terbentuk (garis abu putus-putus). Kill Zones dihapus.
 [Mark IV av] Setup baru C2ˢ: chart tidak menyapu C1, aset pasangan menyapu lalu close kembali (swing via SMT, Mang Bob L5), C2 chart kuat (body searah, close melewati open C1). Replay 4H: 68% ekspansi / 75% bertahan (n 356).

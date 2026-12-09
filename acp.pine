@@ -164,6 +164,7 @@ smt_pane_color_input = input.color(#fbc02d, 'Pane', tooltip = 'SMT colour in the
 string smt_line_style_input = 'Solid'  // fixed; Live / Confirmed Lines toggle stays
 smt_line_width_input = input.int(1, 'Width', options = [1, 2, 3, 4], inline = 'smt_line', group = gSMTd)
 smt_lc = input.string('Live', 'SMT Live / Confirmed', options = ['Live', 'Confirmed'], group = gSMTd, tooltip = 'Live: while C2 is still running, the forming SMT C1 -> C2 of the chart setups (the chart swept C1) is drawn; it can vanish before C2 closes. Confirmed: SMT is drawn only once C2 has closed. C2ˢ always appears only after C2 has closed.')
+hc_look_in = input.int(3, 'Candle SMT Lookback', minval = 1, maxval = 5, group = gSMTd, tooltip = 'HTF1 Candle SMT (pane): each HTF1 candle is compared with the high / low of the last N closed candles (nearest diverging one is used), like Po3 SMT Lookback. With SMT Live the running candle is judged too (dashed line until it closes).')
 ss_show = input.bool(true, 'Strength Switch (SS)', group = gSMTd, tooltip = 'HTF1 Candle SMT on two candles in a row, same side, where the assets swap roles: on the first one asset takes the previous high / low and the other fails; on the next the one that failed takes it and the other fails. Tag SS on that HTF1 pane candle (above a high, below a low), pane SMT colour. Needs SMT = Pane / Both.')
 sf_col_bull = input.color(#0096ff, '', inline = 'sf', group = gSMTd)  // warna GXV
 sf_col_bear = input.color(#f7525f, '', inline = 'sf', group = gSMTd)
@@ -199,7 +200,7 @@ vl_gap = 6  // tetap (tidak ada di menu)
 int h3_total = 3  // candle HTF3 yang disimpan (berjalan + sebelumnya); tanpa panel
 color h3_ln_col = h3_sep_col  // garis vertikal pemisah: warna / gaya / lebar dari menu
 // SMT
-hc_look = 1  // tetap (tidak ada di menu)
+hc_look = hc_look_in  // dari menu (Lookback)
 hc_cap = 5  // tetap (tidak ada di menu)
 // PSP
 // Status Bar
@@ -1430,7 +1431,7 @@ f_hc_close(array<HcBar> hist, array<HcMark> marks, int cur_o, SmtTracker tc, Smt
         while marks.size() > hc_cap
             marks.shift()
         hist.unshift(HcBar.new(o_idx = cur_o, ch = tc.h, cl = tc.l, ah = t1.h, al = t1.l, bh = t2.h, bl = t2.l, hi_idx = chi, lo_idx = cli))
-        while hist.size() > 3
+        while hist.size() > 5
             hist.pop()
     0
 
@@ -2023,7 +2024,7 @@ f_smt_size() =>
     smt_label_size_input == 'Tiny' ? size.tiny : smt_label_size_input == 'Normal' ? size.normal : smt_label_size_input == 'Large' ? size.large : size.small
 f_smt_mark(int x1, float y1, int x2, float y2, string nm, bool bull, bool pane = false, bool live = false) =>
     color smc = pane ? smt_pane_color_input : smt_color_input
-    string sst = smt_line_style_input  // Live / Confirmed Lines dihapus: semua garis SMT solid  // Live / Confirmed = line style; Chart Line
+    string sst = live ? 'Dashed' : smt_line_style_input  // SMT yang masih berjalan (Live) = putus-putus
     line_st = sst == 'Dashed' ? line.style_dashed : sst == 'Dotted' ? line.style_dotted : line.style_solid
     if not na(x1) and not na(x2) and not na(y1) and not na(y2)
         bin.bin_ln.push(line.new(x1 = x1, y1 = y1, x2 = x2, y2 = y2, xloc = xloc.bar_index, color = smc, style = line_st, width = smt_line_width_input))
@@ -2374,6 +2375,11 @@ f_hc_draw(HcMark mk, bool live = false) =>
 f_hc_pane(array<HcBar> hist, array<HcMark> marks, int cur_o, SmtTracker tc, SmtTracker t1, SmtTracker t2) =>
     for mk in marks  // hanya Confirmed
         f_hc_draw(mk)
+    if smt_lc == 'Live' and not na(cur_o)  // candle HTF1 berjalan juga dinilai (seperti Po3)
+        for bear in array.from(true, false)
+            HcMark mk = f_hc_eval_h(hist, bear, cur_o, tc.h, tc.l, t1.h, t1.l, t2.h, t2.l)
+            if not na(mk)
+                f_hc_draw(mk, true)
     0
 f_draw_sf() =>  // SMT Fill di chart: kotak FVG (bar tengah -> bar fill) + garis solid wick retrace sebelumnya -> wick bar fill (Mang Bob), warna GXV
     int n = sf_evts.size()
