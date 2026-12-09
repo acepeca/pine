@@ -55,7 +55,7 @@ htf_sweeps_tf_1_show = input.bool(true, 'Show HTF1 Pane', inline = 'TF1_pane', g
 htf_sweeps_tf_1_number = input.int(4, 'Candles', minval = 1, maxval = 60, inline = 'TF1_pane', group = gProf, active = htf_sweeps_tf_1_show)
 htf_sweeps_tf_2_show = input.bool(true, 'Show HTF2 Pane', inline = 'TF2_pane', group = gProf)
 htf_sweeps_tf_2_number = input.int(4, 'Candles', minval = 1, maxval = 60, inline = 'TF2_pane', group = gProf, active = htf_sweeps_tf_2_show)
-htf_sweeps_tf_2_custom_tf = input.string('6h', 'HTF2 Timeframe', options = ['Sync HTF1', '5m', '15m', '30m', '1h', '90m', '2h', '3h', '4h', '6h', '7h', '12h', 'D', '3D', 'W', 'M', '3M', '6M', '12M'], group = gProf, active = htf_sweeps_tf_2_show, tooltip = 'Sync HTF1 (persis Po3): 15m→1H, 30m→4H, 1H→4H, 90m→6H, 4H→D, 7H→D, D→W, W→M, M→W (seperti Po3 di chart D), 3M→12M; mengikuti pairing HTF1 (Automatic / FM / MD / Custom). Tanpa model HTF1: 7H. Fixed timeframe for HTF2 (does not follow the chart timeframe). The HTF2 pane is hidden when the chart timeframe is not below it. It is shown whatever HTF1 is. 7H only: the New York open time under the pane candles (18:00, 01:00, 08:00; none on the short 15:00 candle).')
+htf_sweeps_tf_2_custom_tf = input.string('4h', 'HTF2 Timeframe', options = ['Sync HTF1', '5m', '15m', '30m', '1h', '90m', '2h', '3h', '4h', '6h', '7h', '12h', 'D', '3D', 'W', 'M', '3M', '6M', '12M'], group = gProf, active = htf_sweeps_tf_2_show, tooltip = 'Sync HTF1 (persis Po3): 15m→1H, 30m→4H, 1H→4H, 90m→6H, 4H→D, 7H→D, D→W, W→M, M→W (seperti Po3 di chart D), 3M→12M; mengikuti pairing HTF1 (Automatic / FM / MD / Custom). Tanpa model HTF1: 7H. Fixed timeframe for HTF2 (does not follow the chart timeframe). The HTF2 pane is hidden when the chart timeframe is not below it. It is shown whatever HTF1 is. 7H only: the New York open time under the pane candles (18:00, 01:00, 08:00; none on the short 15:00 candle).')
 
 // HTF CANDLES
 htf_sweeps_offset = input.int(18, 'Distance from Candles      ', group = gCand, minval = 1)
@@ -93,7 +93,7 @@ fm_lbl_where = input.string('Both', 'C-Labels', options = ['Chart', 'Pane', 'Bot
 fm_lbl_size_input = input.string('Tiny', 'Size', options = ['Tiny', 'Small', 'Normal'], inline = 'CLBL2', group = gSetup)
 fm_lbl_valid = input.color(#000000, 'Valid', inline = 'CLBL2', group = gSetup)
 fm_lbl_invalid = input.color(#F23645, 'Invalid', inline = 'CLBL2', group = gSetup)
-c2_weak_col = input.color(color.new(#9e9e9e, 0), 'No CISD in C2', inline = 'CLBL2', group = gSetup, tooltip = 'C2 label colour when the CISD did not trigger before C2 closed (it came in C3). Replay XAU 2025-26: CISD inside C2 -> C3 expands 61-67% / C2 holds 71-78%; no CISD by C2 close -> 44-52% / 45-58%.')
+c2_weak_col = input.color(#2962ff, 'No CISD in C2', inline = 'CLBL2', group = gSetup, tooltip = 'C2 label colour when the CISD did not trigger before C2 closed (it came in C3). Replay XAU 2025-26: CISD inside C2 -> C3 expands 61-67% / C2 holds 71-78%; no CISD by C2 close -> 44-52% / 45-58%.')
 htf_sweep_color = input.color(#000000, '', inline = 'sweep', group = gSetup)
 fm_sweep_where = input.string('Both', 'Sweep Line', options = ['Chart', 'Pane', 'Both', 'Off'], tooltip = 'Chart: the swept C1 level of the FM setups (those holding a Display Cap slot, plus a live C2), from the C1 high / low to the C3 open (to the running bar while C2 runs). Pane: HTF1 and HTF2 alike, the newest sweep of the pane candles (a candle takes the high / low of the previous one and closes back inside; gone once a later candle closes beyond it), from the swept wick to the running candle + 2 bars, label = pane timeframe. Both = chart + panes. The last closed candle high / low in the panes has its own toggle in Key Levels.', inline = 'sweep', group = gSetup)
 h2_sweep_where = input.string('Both', 'HTF2 Sweep', options = ['Chart', 'Pane', 'Both', 'Off'], group = gSetup, tooltip = 'The newest HTF2 sweep (a HTF2 candle takes the high / low of the previous one and closes back inside; gone once a later HTF2 candle closes beyond it). Pane: in the HTF2 pane, from the swept wick (as before, no longer tied to Sweep Line). Chart: solid line from the chart bar of that high / low to the open of the candle after the sweeping candle (like the HTF1 sweep line: C1 -> C3 open; to the running bar while the sweeping candle runs), label = HTF2 timeframe at the start of the line (above a high, below a low), like swept Session Levels. Needs the HTF2 pane.')
@@ -133,7 +133,7 @@ h3_pd_cur_style_in = input.string('Solid', 'Current Day', options = ['Solid', 'D
 h3_sep_col = input.color(color.new(#000000, 40), '', inline = 'h3sep', group = gH3)
 h3_sep_in = input.string('Dotted', 'Separator', options = ['Solid', 'Dashed', 'Dotted', 'Off'], inline = 'h3sep', group = gH3, tooltip = 'Vertical separator line at the open of the running candle (Timeframe above: the daily separator on Daily).')
 h3_sep_width = input.int(1, 'Width', options = [1, 2, 3], inline = 'h3sep', group = gH3)
-pw_show = input.bool(true, 'Weekly Levels', group = gH3, tooltip = 'PW-H / PW-L / PW-EQ of last week (EQ = 50%, the weekly T-Spot line of Mang Bob), same colour / style as the PD levels, from the bar of the extreme to 10 bars past the last bar. Built from the chart candles (weekly boundary of the chart symbol). Not drawn when Timeframe above is Weekly.')
+pw_show = input.bool(false, 'Weekly Levels', group = gH3, tooltip = 'PW-H / PW-L / PW-EQ of last week (EQ = 50%, the weekly T-Spot line of Mang Bob), same colour / style as the PD levels, from the bar of the extreme to 10 bars past the last bar. Built from the chart candles (weekly boundary of the chart symbol). Not drawn when Timeframe above is Weekly.')
 op_mode_in = input.string('18:00 NY', 'Open Lines', options = ['18:00 NY', 'Midnight NY', 'Chart', 'Off'], inline = 'op', group = gH3, tooltip = 'DO = open of the running day, WO = open of the running week, horizontal line from the open bar to 10 bars past the last bar, in the Global Text Color. 18:00 NY = the GxT day (4H 18 / 22 / 02 / 06 / 10 / 14), week from Sunday 18:00 NY, the same on every broker. Midnight NY = true day open, week from Monday 00:00 NY. Chart = the daily / weekly candle of the chart symbol (e.g. OANDA 17:00). Intraday charts only.')
 op_style_in = input.string('Dashed', '', options = ['Solid', 'Dashed', 'Dotted'], inline = 'op', group = gH3)
 
@@ -147,7 +147,7 @@ sl_width = input.int(1, 'Width', minval = 1, maxval = 4, inline = 'slc', group =
 sl_un_in = input.string('Solid', 'Unswept Lines', options = ['Solid', 'Dashed', 'Dotted'], inline = 'sls', group = gLiq)
 sl_sw_in = input.string('Dashed', 'Swept Lines', options = ['Solid', 'Dashed', 'Dotted'], inline = 'sls', group = gLiq)
 kz_col = input.color(color.new(#9e9e9e, 90), '', inline = 'kz', group = gLiq)
-kz_show = input.bool(true, 'Kill Zones', inline = 'kz', group = gLiq, tooltip = 'Light shade over the entry windows of the running day (New York time): London 02:00-04:00, NY 07:00-10:00, NY 10:00-12:00, from the low to the high inside that window, name above. Intraday charts up to 1H.')
+kz_show = input.bool(false, 'Kill Zones', inline = 'kz', group = gLiq, tooltip = 'Light shade over the entry windows of the running day (New York time): London 02:00-04:00, NY 07:00-10:00, NY 10:00-12:00, from the low to the high inside that window, name above. Intraday charts up to 1H.')
 kz_lo_on = input.bool(true, 'London 02-04', inline = 'kz2', group = gLiq, active = kz_show)
 kz_n1_on = input.bool(true, 'NY 07-10', inline = 'kz2', group = gLiq, active = kz_show)
 kz_n2_on = input.bool(true, 'NY 10-12', inline = 'kz2', group = gLiq, active = kz_show)
@@ -156,8 +156,8 @@ kz_n2_on = input.bool(true, 'NY 10-12', inline = 'kz2', group = gLiq, active = k
 smt_mode_input = input.string('Manual', 'SMT Mode', options = ['Automatic', 'Manual'], inline = 'smt_mode', group = gCorr, tooltip = 'Automatic: pairs from the chart group (forex triads with DXY, index CFDs vs NQ / ES / YM futures, futures among themselves, oil USOIL / RBOB / HEAT, gold quad XAUUSD / XAGUSD / XAUEUR / XAUGBP); inverse when exactly one side is the DXY; one fixed provider per symbol (FOREXCOM / CME / CBOT / FXCM ...), no fallback. Manual: the symbols below.')
 smt_sym1_manual_input = input.symbol('ESAFX:XAGUSD', '1.', inline = 'smt_sym1', group = gCorr)
 smt_sym1_inverse_input = input.bool(false, 'Inverse', inline = 'smt_sym1', group = gCorr)
-smt_sym2_enable_input = input.bool(false, 'Second SMT', inline = 'smt_sym2', group = gCorr, tooltip = 'Off = one symbol (label SMT, one request). On = a second symbol (one more request); the label then names the pair(s).')
-smt_sym2_manual_input = input.symbol('FOREXCOM:XAUGBP', '2.', inline = 'smt_sym2', group = gCorr, active = smt_sym2_enable_input and smt_mode_input == 'Manual')
+smt_sym2_enable_input = input.bool(true, 'Second SMT', inline = 'smt_sym2', group = gCorr, tooltip = 'Off = one symbol (label SMT, one request). On = a second symbol (one more request); the label then names the pair(s).')
+smt_sym2_manual_input = input.symbol('OANDA:XAUEUR', '2.', inline = 'smt_sym2', group = gCorr, active = smt_sym2_enable_input and smt_mode_input == 'Manual')
 smt_sym2_inverse_input = input.bool(false, 'Inverse', inline = 'smt_sym2', group = gCorr, active = smt_sym2_enable_input and smt_mode_input == 'Manual')
 
 // SMT DETECTION
