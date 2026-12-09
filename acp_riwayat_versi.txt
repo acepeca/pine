@@ -3,6 +3,7 @@ File indikator: acp.pine
 Urutan: terbaru di atas. Huruf setelah nomor versi = urutan revisi (a, b, c ... z, aa, ab).
 
 === Mark IV, Mark III, Mark II bj-bp ===
+[Mark IV az] Strength Switch: hanya dari Candle SMT dengan candle tepat sebelumnya; tag SS di tengah garis Candle SMT-nya dan hilang bersama garisnya.
 [Mark IV ay] Candle SMT HTF1: opsi Lookback (1-5, default 3, seperti Po3); mode SMT Live juga menilai candle HTF1 berjalan (garis putus-putus).
 [Mark IV ax] Garis C2ˢ live dihapus: C2ˢ hanya muncul setelah C2 close. Opsi SMT Live / Confirmed tetap untuk SMT C1→C2 setup chart.
 [Mark IV aw] Opsi SMT Live / Confirmed (default Live): Live = SMT C1→C2 yang berjalan + C2ˢ yang sedang terbentuk (garis abu putus-putus). Kill Zones dihapus.

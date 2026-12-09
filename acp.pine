@@ -165,7 +165,7 @@ string smt_line_style_input = 'Solid'  // fixed; Live / Confirmed Lines toggle s
 smt_line_width_input = input.int(1, 'Width', options = [1, 2, 3, 4], inline = 'smt_line', group = gSMTd)
 smt_lc = input.string('Live', 'SMT Live / Confirmed', options = ['Live', 'Confirmed'], group = gSMTd, tooltip = 'Live: while C2 is still running, the forming SMT C1 -> C2 of the chart setups (the chart swept C1) is drawn; it can vanish before C2 closes. Confirmed: SMT is drawn only once C2 has closed. C2ˢ always appears only after C2 has closed.')
 hc_look_in = input.int(3, 'Candle SMT Lookback', minval = 1, maxval = 5, group = gSMTd, tooltip = 'HTF1 Candle SMT (pane): each HTF1 candle is compared with the high / low of the last N closed candles (nearest diverging one is used), like Po3 SMT Lookback. With SMT Live the running candle is judged too (dashed line until it closes).')
-ss_show = input.bool(true, 'Strength Switch (SS)', group = gSMTd, tooltip = 'HTF1 Candle SMT on two candles in a row, same side, where the assets swap roles: on the first one asset takes the previous high / low and the other fails; on the next the one that failed takes it and the other fails. Tag SS on that HTF1 pane candle (above a high, below a low), pane SMT colour. Needs SMT = Pane / Both.')
+ss_show = input.bool(true, 'Strength Switch (SS)', group = gSMTd, tooltip = 'HTF1 Candle SMT on two candles in a row, same side, each against the candle right before it (not the Lookback), where the assets swap roles: on the first one asset takes the previous high / low and the other fails; on the next the one that failed takes it and the other fails. Tag SS in the middle of that Candle SMT line in the HTF1 pane; it goes with the line when a later close invalidates the SMT. Needs SMT = Pane / Both.')
 sf_col_bull = input.color(#0096ff, '', inline = 'sf', group = gSMTd)  // warna GXV
 sf_col_bear = input.color(#f7525f, '', inline = 'sf', group = gSMTd)
 sf_show = input.bool(true, 'SMT Fill', inline = 'sf', group = gSMTd, tooltip = 'Continuation. Bar by bar on the chart timeframe (and per closed HTF1 candle in the pane), the last FVG per side on the chart and on the SMT symbols (a symbol gap pairs with the chart gap when it formed within 1 bar / candle). SMT Fill = the first bar where only an SMT symbol trades into its gap while the chart stays out of its own: the chart is the strong asset, the lagging asset fills. The gap is watched for the whole retrace (until a fill, a full fill or a newer gap). When the chart alone fills its gap nothing is drawn (replay 15m XAU 2026: chart strong 66% continue vs 30% for a plain FVG touch; chart filling 33%). Drawn: chart = the FVG box from its middle bar to the fill bar + a solid line wick to wick from the previous retrace extreme to the fill bar (Mang Bob); HTF1 pane = the same line between pane candles. No extra request.')
@@ -1372,6 +1372,7 @@ type HcMark
     string nm
     int x1  // bar wick referensi dan wick candle ini di chart
     int x2
+    bool ss = false  // Strength Switch: tag SS di tengah garis ini
 var array<HcBar> hc_hist = array.new<HcBar>()    // candle HTF1 yang sudah tutup, terbaru di depan (maks 3)
 var array<HcMark> hc_marks = array.new<HcMark>() // Garis Confirmed, terbaru di belakang
 var int hc_cur_o = na                            // o_idx dari candle HTF1 yang sedang berjalan
@@ -1383,9 +1384,9 @@ f_hc_took(bool bear, float h, float l, float rh, float rl, bool inv) =>
         r := bear ? (inv ? l < rl : h > rh) : (inv ? h > rh : l < rl)
     r
 // Candle (ch / cl + simbol ah / al) vs hist: referensi divergen terdekat -> HcMark (na bila tidak ada)
-f_hc_eval_h(array<HcBar> hist, bool bear, int cur_o, float ch, float cl, float ah, float al, float bh, float bl, int chi = na, int cli = na) =>
+f_hc_eval_h(array<HcBar> hist, bool bear, int cur_o, float ch, float cl, float ah, float al, float bh, float bl, int chi = na, int cli = na, int look = na) =>
     HcMark mk = na
-    int n = math.min(hc_look, hist.size())
+    int n = math.min(na(look) ? hc_look : look, hist.size())
     if n > 0
         for k = 0 to n - 1
             HcBar r = hist.get(k)
@@ -1410,24 +1411,21 @@ f_hc_inv(array<HcMark> hm, float cc) =>
 // Pada candle panel baru (tracker masih memegang candle yang baru tutup): tanda Confirmed, lalu simpan
 var array<int> ss_last_o = array.new<int>(2, na)  // Strength Switch: Candle SMT terakhir per sisi (0 = high, 1 = low)
 var array<bool> ss_last_ct = array.new<bool>(2, false)
-var array<int> ss_o = array.new<int>()
-var array<bool> ss_bear = array.new<bool>()
 f_hc_close(array<HcBar> hist, array<HcMark> marks, int cur_o, SmtTracker tc, SmtTracker t1, SmtTracker t2, int chi, int cli) =>
     if not na(cur_o) and not na(tc.h)
         f_hc_inv(marks, hc_pc)
         for bear in array.from(true, false)
             HcMark mk = f_hc_eval_h(hist, bear, cur_o, tc.h, tc.l, t1.h, t1.l, t2.h, t2.l, chi, cli)
+            HcMark mk1 = f_hc_eval_h(hist, bear, cur_o, tc.h, tc.l, t1.h, t1.l, t2.h, t2.l, chi, cli, 1)  // SS: hanya SMT dengan candle tepat sebelumnya
+            int sk = bear ? 0 : 1
+            if ss_show and not na(mk1) and nz(ss_last_o.get(sk), -1) == mk1.ref_o and ss_last_ct.get(sk) != mk1.ct
+                mk := mk1
+                mk.ss := true
             if not na(mk)
                 marks.push(mk)
-                int sk = bear ? 0 : 1
-                if ss_show and nz(ss_last_o.get(sk), -1) == mk.ref_o and ss_last_ct.get(sk) != mk.ct
-                    ss_o.push(mk.cur_o)
-                    ss_bear.push(bear)
-                    while ss_o.size() > 20
-                        ss_o.shift()
-                        ss_bear.shift()
-                ss_last_o.set(sk, mk.cur_o)
-                ss_last_ct.set(sk, mk.ct)
+            if not na(mk1)
+                ss_last_o.set(sk, mk1.cur_o)
+                ss_last_ct.set(sk, mk1.ct)
         while marks.size() > hc_cap
             marks.shift()
         hist.unshift(HcBar.new(o_idx = cur_o, ch = tc.h, cl = tc.l, ah = t1.h, al = t1.l, bh = t2.h, bl = t2.l, hi_idx = chi, lo_idx = cli))
@@ -2274,14 +2272,6 @@ f_draw_wk_op() =>  // Weekly Levels + Open Lines
                 bin.bin_ln.push(line.new(x1 = xx, y1 = y, x2 = xe, y2 = y, xloc = xloc.bar_index, color = global_text_color, style = f_op_st(), width = 1))
                 bin.bin_lbl.push(label.new(x = xe, y = y, text = k == 0 ? 'DO' : 'WO', xloc = xloc.bar_index, style = label.style_label_left, color = color.new(color.white, 100), textcolor = global_text_color, size = size.tiny, text_font_family = global_font_family))
     0
-f_draw_ss() =>  // tag SS di panel HTF1
-    if ss_show and smt_on and htf1_cfg.show and ss_o.size() > 0
-        for c in htf_1_candles
-            int q = ss_o.indexof(c.o_idx)
-            if q >= 0 and not na(c.wick_x)
-                bool bb = ss_bear.get(q)
-                bin.bin_lbl.push(label.new(x = c.wick_x, y = bb ? c.h : c.l, text = 'SS', xloc = xloc.bar_index, style = bb ? label.style_label_down : label.style_label_up, color = color.new(color.white, 100), textcolor = smt_pane_color_input, size = psp_size, text_font_family = global_font_family))
-    0
 f_draw_sl() =>
     if sl_ok
         array<bool> on = array.from(sl_as_on, sl_lo_on)
@@ -2371,6 +2361,8 @@ f_hc_draw(HcMark mk, bool live = false) =>
     UDT_HTF_Candle b = f_fm_pane_candle(mk.cur_o)
     if not na(a) and not na(b) and not na(a.wick_x) and not na(b.wick_x)
         f_smt_mark(a.wick_x, mk.y1, b.wick_x, mk.y2, mk.nm, not mk.bear, true, live)
+        if mk.ss and not live  // SS di tengah garis Candle SMT-nya; hilang bersama garisnya
+            bin.bin_lbl.push(label.new(x = int(math.round((a.wick_x + b.wick_x) / 2.0)), y = (mk.y1 + mk.y2) / 2.0, text = 'SS', xloc = xloc.bar_index, style = mk.bear ? label.style_label_down : label.style_label_up, color = color.new(color.white, 100), textcolor = smt_pane_color_input, size = psp_size, text_font_family = global_font_family))
     0
 f_hc_pane(array<HcBar> hist, array<HcMark> marks, int cur_o, SmtTracker tc, SmtTracker t1, SmtTracker t2) =>
     for mk in marks  // hanya Confirmed
@@ -2477,7 +2469,6 @@ if barstate.islast
     f_fm_draw_pane_eq()  // [FM] Previous EQ (panel HTF1)
     f_draw_xeq()  // Expansion EQ (panel HTF1)
     f_draw_pane_smt()  // SMT (panel HTF1)
-    f_draw_ss()  // Strength Switch
     f_draw_sf()  // SMT Fill (Mang Bob)
     f_draw_sl()  // Session Levels
     f_draw_wk_op()  // Weekly Levels + Open Lines
