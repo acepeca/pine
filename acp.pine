@@ -171,7 +171,7 @@ smt_line_width_input = input.int(1, 'Width', options = [1, 2, 3, 4], inline = 's
 ss_show = input.bool(true, 'Strength Switch (SS)', group = gSMTd, tooltip = 'HTF1 Candle SMT on two candles in a row, same side, where the assets swap roles: on the first one asset takes the previous high / low and the other fails; on the next the one that failed takes it and the other fails. Tag SS on that HTF1 pane candle (above a high, below a low), pane SMT colour. Needs SMT = Pane / Both.')
 sf_col_bull = input.color(#0096ff, '', inline = 'sf', group = gSMTd)  // warna GXV
 sf_col_bear = input.color(#f7525f, '', inline = 'sf', group = gSMTd)
-sf_show = input.bool(true, 'SMT Fill', inline = 'sf', group = gSMTd, tooltip = 'Continuation. Chart timeframe, bar by bar, the last FVG per side on the chart and on the SMT symbol. SMT Fill = the first bar whose wick enters the gap in one asset only: (1) both assets made the gap on the same bar, the chart enters it and the SMT symbol does not; (2) the other way round; (3) the chart enters its gap and the SMT symbol made no gap on that bar. Both enter on the same bar = no fill. One judgement per gap. Drawn: the chart FVG box from its middle bar to the fill bar and a solid line from the gap edge to the chart wick of that bar (GXV colours). Chart needs Symbol Data = Chart. Pane: the same three types on HTF1 pane candles (3-candle FVG), judged when the candle closes; a solid line from the gap edge to the chart wick of that candle (the gap box comes from Pane FVG); works with Symbol Data = HTF1 too. No extra request.')
+sf_show = input.bool(true, 'SMT Fill', inline = 'sf', group = gSMTd, tooltip = 'Continuation. Bar by bar on the chart timeframe (and per closed HTF1 candle in the pane), the last FVG per side on the chart and on the SMT symbols (a symbol gap pairs with the chart gap when it formed within 1 bar / candle). SMT Fill = the first bar where only an SMT symbol trades into its gap while the chart stays out of its own: the chart is the strong asset, the lagging asset fills. The gap is watched for the whole retrace (until a fill, a full fill or a newer gap). When the chart alone fills its gap nothing is drawn (replay 15m XAU 2026: chart strong 66% continue vs 30% for a plain FVG touch; chart filling 33%). Drawn: chart = the FVG box from its middle bar to the fill bar + a solid line wick to wick from the previous retrace extreme to the fill bar (Mang Bob); HTF1 pane = the same line between pane candles. No extra request.')
 sf_where_in = input.string('Both', '', options = ['Chart', 'Pane', 'Both'], inline = 'sf', group = gSMTd)
 sf_show_n = input.int(1, 'Show', minval = 1, maxval = 10, inline = 'sf', group = gSMTd, tooltip = 'How many of the newest SMT Fills are drawn on the chart (1 = only the last). The HTF1 pane shows every stored fill whose candles are in the pane.')
 
@@ -1433,6 +1433,7 @@ type SfEvt
     float y2     // wick chart di bar fill
     float bt
     float bb
+    int gx = na  // bar tengah FVG (kiri kotak); x1 / y1 = wick retrace sebelumnya
 var array<SfEvt> sf_evts = array.new<SfEvt>()
 bool sf_on = sf_show and smt_on and smt_req_tf == '' and (sf_where_in == 'Chart' or sf_where_in == 'Both')
 // FVG terakhir: indeks = aset * 2 + (bull ? 0 : 1); aset 0 = chart, 1 / 2 = simbol SMT
@@ -1441,6 +1442,8 @@ var array<float> lt_bot = array.new<float>(6, na)
 var array<int> lt_x = array.new<int>(6, na)
 var array<bool> lt_res = array.new<bool>(6, false)  // gap chart sudah dinilai
 var array<bool> lt_in = array.new<bool>(6, false)   // wick masuk ke gap di bar ini
+var array<float> lt_rx = array.new<float>(6, na)  // extreme retrace sejak gap terbentuk (chart)
+var array<int> lt_rxi = array.new<int>(6, na)
 // Langkah 1: sentuhan bar ini
 f_lt_touch(int a, float h, float l) =>
     for k = 0 to 1
@@ -1462,31 +1465,36 @@ f_lt_roll(int a, float h, float l, float h2, float l2) =>
                 lt_bot.set(i, bull ? h2 : h)
                 lt_x.set(i, bar_index - 1)
                 lt_res.set(i, false)
+                lt_rx.set(i, na)
     0
-// Langkah 2: nilai gap chart yang belum dinilai
+// Langkah 2: nilai gap chart yang belum dinilai. Fill = tepat satu aset yang masuk gap di bar ini;
+// gap simbol berpasangan bila terbentuk dalam ±1 bar; gap terus dipantau selama retrace (sampai fill, terisi penuh, atau gap baru).
 f_sf_eval() =>
     for k = 0 to 1
         bool bull = k == 0
         int ci = k
         if not na(lt_top.get(ci)) and not lt_res.get(ci) and lt_x.get(ci) < bar_index - 1
-            bool c_in = lt_in.get(ci)
-            bool hit = false
-            bool any_in = c_in
+            int n_in = lt_in.get(ci) ? 1 : 0
             for slot = 1 to 2
                 if (slot == 1 or smt_sym2_enable_input) and not na(slot == 1 ? smt_s1_h : smt_s2_h)  // simbol tanpa data di bar ini: dilewati
                     bool cb = (slot == 1 ? smt_sym1_inverse : smt_sym2_inverse) ? not bull : bull
                     int si = slot * 2 + (cb ? 0 : 1)
-                    bool corr = not na(lt_top.get(si)) and lt_x.get(si) == lt_x.get(ci)
-                    bool s_in = corr and lt_in.get(si)
-                    any_in := any_in or s_in
-                    if (c_in and not s_in) or (s_in and not c_in)
-                        hit := true
-            if any_in
+                    bool corr = not na(lt_top.get(si)) and math.abs(lt_x.get(si) - lt_x.get(ci)) <= 1
+                    if corr and lt_in.get(si)
+                        n_in += 1
+            float rx = lt_rx.get(ci)
+            if n_in == 1 and lt_in.get(ci)  // chart sendiri yang mengisi (aset tertinggal): tidak digambar, gap selesai
                 lt_res.set(ci, true)
-                if hit
-                    sf_evts.push(SfEvt.new(bull = bull, x1 = lt_x.get(ci), y1 = bull ? lt_top.get(ci) : lt_bot.get(ci), x2 = bar_index, y2 = bull ? low : high, bt = lt_top.get(ci), bb = lt_bot.get(ci)))
-                    while sf_evts.size() > 10
-                        sf_evts.shift()
+            else if n_in == 1
+                lt_res.set(ci, true)
+                int x1 = na(rx) ? bar_index - 1 : lt_rxi.get(ci)
+                float y1 = na(rx) ? (bull ? low[1] : high[1]) : rx
+                sf_evts.push(SfEvt.new(bull = bull, x1 = x1, y1 = y1, x2 = bar_index, y2 = bull ? low : high, bt = lt_top.get(ci), bb = lt_bot.get(ci), gx = lt_x.get(ci)))
+                while sf_evts.size() > 10
+                    sf_evts.shift()
+            else if na(rx) or (bull ? low < rx : high > rx)
+                lt_rx.set(ci, bull ? low : high)
+                lt_rxi.set(ci, bar_index)
     0
 
 // SMT FILL di panel HTF1: aturan sama (3 tipe), pada candle HTF1 tertutup (FVG 3 candle panel; chart dan simbol dari tracker HTF1).
@@ -1498,6 +1506,10 @@ var array<bool> hp_res = array.new<bool>(6, false)
 var array<bool> hp_in = array.new<bool>(6, false)
 var array<SfEvt> hp_evts = array.new<SfEvt>()
 var int hp_prev_o = na
+var array<int> hp_seq = array.new<int>(6, na)  // nomor urut candle tengah FVG (pasangan ±1 candle)
+var array<float> hp_rx = array.new<float>(6, na)   // extreme retrace sejak gap terbentuk (chart)
+var array<int> hp_rxo = array.new<int>(6, na)
+var array<int> hp_cnt = array.from(0)  // penghitung candle (array: global tidak bisa diubah dari fungsi)
 bool sfp_on = sf_show and smt_on and (sf_where_in == 'Pane' or sf_where_in == 'Both')
 // Pada candle HTF1 baru, sebelum SmtRoll: tracker memegang candle yang baru tutup (h / l), sebelumnya (prev), dan p2. o = o_idx candle itu.
 f_sfp_close(int o) =>
@@ -1510,29 +1522,30 @@ f_sfp_close(int o) =>
                 int i = a * 2 + k
                 float tp = hp_top.get(i)
                 hp_in.set(i, not na(tp) and not na(t.h) and not na(t.l) and (k == 0 ? t.l <= tp : t.h >= hp_bot.get(i)))
-        // 2) nilai gap chart
+        // 2) nilai gap chart: fill = tepat satu aset masuk; selain itu terus dipantau
         for k = 0 to 1
             bool bull = k == 0
             if not na(hp_top.get(k)) and not hp_res.get(k)
-                bool c_in = hp_in.get(k)
-                bool any_in = c_in
-                bool hit = false
+                int n_in = hp_in.get(k) ? 1 : 0
                 for slot = 1 to 2
                     SmtTracker t = ts.get(slot)
                     if (slot == 1 or smt_sym2_enable_input) and not na(t.h)
                         bool cb = (slot == 1 ? smt_sym1_inverse : smt_sym2_inverse) ? not bull : bull
                         int si = slot * 2 + (cb ? 0 : 1)
-                        bool corr = not na(hp_top.get(si)) and hp_x.get(si) == hp_x.get(k)
-                        bool s_in = corr and hp_in.get(si)
-                        any_in := any_in or s_in
-                        if c_in != s_in
-                            hit := true
-                if any_in
+                        bool corr = not na(hp_top.get(si)) and math.abs(nz(hp_seq.get(si), -9) - nz(hp_seq.get(k), -99)) <= 1
+                        if corr and hp_in.get(si)
+                            n_in += 1
+                float rx = hp_rx.get(k)
+                if n_in == 1 and hp_in.get(k)  // chart sendiri yang mengisi: tidak digambar
                     hp_res.set(k, true)
-                    if hit
-                        hp_evts.push(SfEvt.new(bull = bull, x1 = hp_x.get(k), y1 = bull ? hp_top.get(k) : hp_bot.get(k), x2 = o, y2 = bull ? smt_tc.l : smt_tc.h, bt = hp_top.get(k), bb = hp_bot.get(k)))
-                        while hp_evts.size() > 10
-                            hp_evts.shift()
+                else if n_in == 1
+                    hp_res.set(k, true)
+                    hp_evts.push(SfEvt.new(bull = bull, x1 = na(rx) ? hp_prev_o : hp_rxo.get(k), y1 = na(rx) ? (bull ? smt_tc.prev_l : smt_tc.prev_h) : rx, x2 = o, y2 = bull ? smt_tc.l : smt_tc.h, bt = hp_top.get(k), bb = hp_bot.get(k), gx = hp_x.get(k)))
+                    while hp_evts.size() > 10
+                        hp_evts.shift()
+                else if na(rx) or (bull ? smt_tc.l < rx : smt_tc.h > rx)
+                    hp_rx.set(k, bull ? smt_tc.l : smt_tc.h)
+                    hp_rxo.set(k, o)
         // 3) buang gap terisi penuh, simpan gap baru (p2 - prev - candle ini)
         for a = 0 to 2
             SmtTracker t = ts.get(a)
@@ -1547,7 +1560,10 @@ f_sfp_close(int o) =>
                         hp_top.set(i, bull ? t.l : t.p2_l)
                         hp_bot.set(i, bull ? t.p2_h : t.h)
                         hp_x.set(i, hp_prev_o)
+                        hp_seq.set(i, hp_cnt.get(0) - 1)
                         hp_res.set(i, false)
+                        hp_rx.set(i, na)
+        hp_cnt.set(0, hp_cnt.get(0) + 1)
     0
 
 if smt_on and fm_in_win
@@ -2021,11 +2037,12 @@ f_draw_sl_pt() =>  // titik SL = extreme C2 (protected swing) dari setup valid d
                     bin.bin_ln.push(line.new(x1 = sl.extreme_bar_idx, y1 = sl.c2_extreme, x2 = x2, y2 = sl.c2_extreme, xloc = xloc.bar_index, color = stop_col, style = line.style_dotted, width = 1))
                     bin.bin_lbl.push(label.new(x = x2, y = sl.c2_extreme, text = 'SL', xloc = xloc.bar_index, style = label.style_label_left, color = color.new(color.white, 100), textcolor = stop_col, size = size.tiny, text_font_family = global_font_family))
     0
-f_c2_mark(FmSetup sl) =>  // ⁺ = C2 close searah setup; ² = PSP dua tahap (PSP di C2 + SMT C1->C2 atau C2->C3); ∧ / ∨ = SMT atap (SMT C1->C2 dan C2->C3)
-    bool two = smt_on and psp_on and psp_idx.includes(sl.htf_candle_idx) and (sl.smt1 or sl.smt2)
-    bool roof = smt_on and sl.smt1 and sl.smt2
+f_two_stage(FmSetup sl) =>  // 2 Stage SMT-PSP (Mang Bob): SMT atap (C1->C2 dan C2->C3) + PSP di C2
+    smt_on and psp_on and sl.smt1 and sl.smt2 and psp_idx.includes(sl.htf_candle_idx)
+f_c2_mark(FmSetup sl) =>  // ⁺ = C2 close searah setup dan melewati open C1; ² = 2 Stage SMT-PSP (menggantikan ² lama dan ∧ / ∨)
+    bool two = f_two_stage(sl)
     bool strong = sl.is_post_c2 and not na(sl.c2_close) and not na(sl.c2_open) and not na(sl.c1_open) and (sl.is_bullish ? sl.c2_close > sl.c2_open and sl.c2_close > sl.c1_open : sl.c2_close < sl.c2_open and sl.c2_close < sl.c1_open)  // C2⁺: body C2 searah setup dan close melewati open C1
-    (strong ? '⁺' : '') + (two ? '²' : '') + (roof ? (sl.is_bullish ? '∨' : '∧') : '')
+    (strong ? '⁺' : '') + (two ? '²' : '')
 f_fm_draw_labels() =>
     if fm_lbl_chart
         array<string> keys = array.new<string>()
@@ -2036,7 +2053,7 @@ f_fm_draw_labels() =>
             // tidak ada label C1 di chart (hanya di panel)
             bool c2x = sl.is_invalid or not na(sl.c2_brk_idx)  // xC2 atau protected swing diambil belakangan -> x merah
             if not c2x  // tanda x merah dihapus: setup gagal tidak berlabel
-                f_fm_lbl_add(keys, lbls, sl.extreme_bar_idx, sl.tracked_extreme, 'C2' + f_c2_mark(sl) + f_psp_tag(sl.htf_candle_idx) + f_smt_tag(sl, 1), b, c2x)
+                f_fm_lbl_add(keys, lbls, sl.extreme_bar_idx, sl.tracked_extreme, 'C2' + f_c2_mark(sl) + (f_two_stage(sl) ? '' : f_psp_tag(sl.htf_candle_idx) + f_smt_tag(sl, 1)), b, c2x)
                 int qi = keys.indexof(str.tostring(sl.extreme_bar_idx) + '|' + str.tostring(sl.tracked_extreme))
                 if sl.is_post_c2 and not sl.cisd_in_c2 and qi >= 0  // C2 tanpa CISD di dalam C2 = abu-abu
                     label.set_textcolor(lbls.get(qi), c2_weak_col)
@@ -2072,6 +2089,9 @@ f_fm_draw_pane_labels() =>
                             if k == 1 and not inv and sl.is_post_c2 and not sl.cisd_in_c2
                                 label.set_textcolor(pl, c2_weak_col)
                             bin.bin_lbl.push(pl)
+                            if k == 1 and not c2x and f_two_stage(sl) and not tagged.includes(oi)  // ◌ di atas atap SMT (Mang Bob), menggantikan tag PSP+SMT
+                                bin.bin_lbl.push(label.new(x = c.wick_x, y = sl.is_bullish ? c.l : c.h, text = sl.is_bullish ? ' \n' + psp_sym_txt : psp_sym_txt + '\n ', xloc = xloc.bar_index, style = sl.is_bullish ? label.style_label_up : label.style_label_down, color = color.new(color.white, 100), textcolor = f_psp_col(oi), size = psp_sym_size, text_font_family = global_font_family))
+                                tagged.push(oi)
                             bool t_psp = k > 0 and not c2x and f_psp_tag(oi, true) != ''
                             bool t_smt = k > 0 and not c2x and f_smt_tag(sl, k, true) != ''
                             if (t_psp or t_smt) and not tagged.includes(oi)
@@ -2313,14 +2333,14 @@ f_hc_pane(array<HcBar> hist, array<HcMark> marks, int cur_o, SmtTracker tc, SmtT
     for mk in marks  // hanya Confirmed
         f_hc_draw(mk)
     0
-f_draw_sf() =>  // SMT Fill di chart: kotak FVG (bar tengah -> bar fill) + garis solid tepi gap -> wick bar fill, warna GXV
+f_draw_sf() =>  // SMT Fill di chart: kotak FVG (bar tengah -> bar fill) + garis solid wick retrace sebelumnya -> wick bar fill (Mang Bob), warna GXV
     int n = sf_evts.size()
     if sf_on and n > 0
         for k = math.max(0, n - sf_show_n) to n - 1
             SfEvt e = sf_evts.get(k)
-            if e.x1 >= bar_index - 4900 and e.x2 > e.x1
+            if e.gx >= bar_index - 4900 and e.x2 > e.gx and e.x2 > e.x1  // kotak FVG + garis wick ke wick (Mang Bob)
                 color c = e.bull ? sf_col_bull : sf_col_bear
-                bin.bin_box.push(box.new(left = e.x1, top = e.bt, right = e.x2, bottom = e.bb, xloc = xloc.bar_index, border_color = color.new(c, 100), border_width = 0, bgcolor = color.new(c, 85)))
+                bin.bin_box.push(box.new(left = e.gx, top = e.bt, right = e.x2, bottom = e.bb, xloc = xloc.bar_index, border_color = color.new(c, 100), border_width = 0, bgcolor = color.new(c, 85)))
                 bin.bin_ln.push(line.new(x1 = e.x1, y1 = e.y1, x2 = e.x2, y2 = e.y2, xloc = xloc.bar_index, color = c, style = line.style_solid, width = smt_line_width_input))
     if sfp_on and htf1_cfg.show and hp_evts.size() > 0  // panel HTF1
         for e in hp_evts
