@@ -1549,7 +1549,7 @@ f_sf_eval() =>
                 int p3 = bar_index - (lt_x.get(ci) + 1)  // candle ke-3 FVG (sesudah candle ekspansi)
                 if f_sf_psp(p3)
                     ne.px := lt_x.get(ci) + 1
-                    ne.py := bull ? high[p3] : low[p3]
+                    ne.py := bull ? low[p3] : high[p3]  // bullish di bawah, bearish di atas (seperti label C / ◌ 2 Stage)
                 sf_evts.push(ne)
                 sf_live.set(k, ne)
                 while sf_evts.size() > 10
@@ -2470,7 +2470,7 @@ f_draw_sf() =>  // SMT Fill di chart: kotak FVG (bar tengah -> bar fill) + garis
                 bin.bin_box.push(box.new(left = e.gx, top = e.bt, right = e.x2, bottom = e.bb, xloc = xloc.bar_index, border_color = color.new(c, 100), border_width = 0, bgcolor = color.new(c, 85)))
                 bin.bin_ln.push(line.new(x1 = e.x1, y1 = e.y1, x2 = e.x2, y2 = e.y2, xloc = xloc.bar_index, color = c, style = line.style_solid, width = smt_line_width_input))
                 if not na(e.px)  // SS PSP + SMT Fill (Lathyrus): ◌ di candle PSP sesudah ekspansi
-                    bin.bin_lbl.push(label.new(x = e.px, y = e.py, text = psp_sym_txt, xloc = xloc.bar_index, style = e.bull ? label.style_label_down : label.style_label_up, color = color.new(color.white, 100), textcolor = c, size = psp_sym_size, text_font_family = global_font_family))
+                    bin.bin_lbl.push(label.new(x = e.px, y = e.py, text = psp_sym_txt, xloc = xloc.bar_index, style = e.bull ? label.style_label_up : label.style_label_down, color = color.new(color.white, 100), textcolor = c, size = psp_sym_size, text_font_family = global_font_family))
     if sfp_on and htf1_cfg.show and hp_evts.size() > 0  // panel HTF1
         for e in hp_evts
             UDT_HTF_Candle ca = f_fm_pane_candle(e.x1)
