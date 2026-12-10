@@ -2073,7 +2073,7 @@ f_smt_mark(int x1, float y1, int x2, float y2, string nm, bool bull, bool pane =
     if not na(x1) and not na(x2) and not na(y1) and not na(y2)
         bin.bin_ln.push(line.new(x1 = x1, y1 = y1, x2 = x2, y2 = y2, xloc = xloc.bar_index, color = smc, style = line_st, width = smt_line_width_input))
         if pane ? smt_lbl_pane : smt_lbl_chart
-            bin.bin_lbl.push(label.new(x = int(math.round((x1 + x2) / 2)), y = (y1 + y2) / 2.0, text = smt_n_active == 1 ? 'SMT' : nm, xloc = xloc.bar_index, style = bull ? label.style_label_up : label.style_label_down, color = color.new(color.white, 100), textcolor = smc, size = f_smt_size(), text_font_family = global_font_family))
+            bin.bin_lbl.push(label.new(x = int(math.round((x1 + x2) / 2)), y = (y1 + y2) / 2.0, text = 'SMT',  // tanpa nama pair xloc = xloc.bar_index, style = bull ? label.style_label_up : label.style_label_down, color = color.new(color.white, 100), textcolor = smc, size = f_smt_size(), text_font_family = global_font_family))
     0
 // SMT C1 -> C2 berjalan: setup live selama C2 berjalan (swing relevan valid, divergensi saat ini)
 f_smt_live() =>

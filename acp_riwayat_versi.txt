@@ -3,6 +3,7 @@ File indikator: acp.pine
 Urutan: terbaru di atas. Huruf setelah nomor versi = urutan revisi (a, b, c ... z, aa, ab).
 
 === Mark IV, Mark III, Mark II bj-bp ===
+[Mark IV bj] Label garis SMT selalu SMT (tanpa nama pair).
 [Mark IV bi] Bersih-bersih: kode tanda ✕ dihapus; Vertical Lines satu toggle (garis + jam); pairing HTF1 FM dihapus; Previous HTF Levels hanya Daily / Weekly.
 [Mark IV bh] ◌ SS PSP + SMT Fill: bullish di bawah low, bearish di atas high.
 [Mark IV bg] SMT Fill di chart: ◌ di candle ke-3 FVG bila candle itu PSP (SS PSP + SMT Fill, Lathyrus). Replay 1H: 74% vs 64%.
