@@ -129,6 +129,10 @@ h3_sep_in = input.string('Dotted', 'Separator', options = ['Solid', 'Dashed', 'D
 h3_sep_width = input.int(1, 'Width', options = [1, 2, 3], inline = 'h3sep', group = gH3)
 op_mode_in = input.string('18:00 NY', 'Open Lines', options = ['18:00 NY', 'Midnight NY', 'Chart', 'Off'], inline = 'op', group = gH3, tooltip = 'DO = open of the running day, WO = open of the running week, horizontal line from the open bar to 10 bars past the last bar, in the Global Text Color. 18:00 NY = the GxT day (4H 18 / 22 / 02 / 06 / 10 / 14), week from Sunday 18:00 NY, the same on every broker. Midnight NY = true day open, week from Monday 00:00 NY. Chart = the daily / weekly candle of the chart symbol (e.g. OANDA 17:00). Intraday charts only.')
 op_style_in = input.string('Dotted', '', options = ['Solid', 'Dashed', 'Dotted'], inline = 'op', group = gH3)
+op_do_col = input.color(#636363, '', inline = 'op2', group = gH3)
+op_do_show = input.bool(true, 'DO', inline = 'op2', group = gH3, tooltip = 'Daily Open and Weekly Open lines, each with its own colour and toggle (Weekly Open off by default).')
+op_wo_col = input.color(#636363, '', inline = 'op2', group = gH3)
+op_wo_show = input.bool(false, 'WO', inline = 'op2', group = gH3)
 
 // LIQUIDITY
 sl_show = input.bool(false, 'Enable Session Levels', group = gLiq, tooltip = 'High and low of the most recent Asia and London session. A running session updates live. Unswept level: line from the bar of the high / low to 10 bars past the last bar, name on the right. Swept level (a later wick takes it): the line stops at the sweeping bar and uses the Swept style. Only the latest instance of each session is kept (max 8 lines). Intraday charts up to 1H; no request.')
@@ -2177,9 +2181,10 @@ f_draw_wk_op() =>  // Open Lines (DO / WO); Weekly Levels dihapus
         for k = 0 to 1
             float y = k == 0 ? do_px : wo_px
             int xx = k == 0 ? do_x : wo_x
-            if not na(y) and not na(xx) and xx >= back and xe > xx
-                bin.bin_ln.push(line.new(x1 = xx, y1 = y, x2 = xe, y2 = y, xloc = xloc.bar_index, color = global_text_color, style = f_op_st(), width = 1))
-                bin.bin_lbl.push(label.new(x = xe, y = y, text = k == 0 ? 'DO' : 'WO', xloc = xloc.bar_index, style = label.style_label_left, color = color.new(color.white, 100), textcolor = global_text_color, size = size.tiny, text_font_family = global_font_family))
+            color oc = k == 0 ? op_do_col : op_wo_col
+            if (k == 0 ? op_do_show : op_wo_show) and not na(y) and not na(xx) and xx >= back and xe > xx
+                bin.bin_ln.push(line.new(x1 = xx, y1 = y, x2 = xe, y2 = y, xloc = xloc.bar_index, color = oc, style = f_op_st(), width = 1))
+                bin.bin_lbl.push(label.new(x = xe, y = y, text = k == 0 ? 'DO' : 'WO', xloc = xloc.bar_index, style = label.style_label_left, color = color.new(color.white, 100), textcolor = oc, size = size.tiny, text_font_family = global_font_family))
     0
 f_draw_sl() =>
     if sl_ok
