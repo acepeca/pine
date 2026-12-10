@@ -120,9 +120,6 @@ seq_show = input.bool(true, 'Sequence 4H', group = gBias, tooltip = 'Gareth 4H p
 h3_tf_in = input.string('Daily', 'Timeframe', options = ['Daily', 'Weekly'], group = gH3, tooltip = 'Timeframe candle sebelumnya untuk PDH / PDL / PEQ dan Shade (Daily: PD-, Weekly: PW-). Tidak ada panel HTF3 lagi: hanya garis level dan shade di chart. Dihitung hanya bila timeframe chart di bawahnya.')
 h3_pd_col = input.color(#636363, '', inline = 'h3d', group = gH3)
 h3_pd_show = input.bool(true, 'PDH / PDL / PEQ', tooltip = 'Tiga titik candle sebelumnya (PD-H / PD-L / PD-EQ; EQ = (high + low) / 2): garis dari open candle sebelumnya ke open candle berjalan (Style), lalu putus-putus di candle berjalan (Current Day) sampai 10 bar setelah bar terakhir, nama di ujungnya. Garis vertikal pemisah di open candle berjalan.', inline = 'h3d', group = gH3)
-h3_sh_show = input.bool(false, 'Shade', inline = 'h3sh', group = gH3, tooltip = 'Kotak shade range candle sebelumnya (high ke low, dari open sampai close-nya); warna pertama = bullish, kedua = bearish (doji = bearish).')
-h3_pd_bull = input.color(color.new(#4caf50, 90), '', inline = 'h3sh', group = gH3)
-h3_pd_bear = input.color(color.new(#000000, 92), '', inline = 'h3sh', group = gH3)
 h3_pd_style_in = input.string('Dotted', 'Style', options = ['Solid', 'Dashed', 'Dotted'], inline = 'h3d2', group = gH3, tooltip = 'Gaya garis PD-H / PD-L / PD-EQ di area shade (candle sebelumnya).')
 h3_pd_width = input.int(1, 'Width', options = [1, 2, 3], inline = 'h3d2', group = gH3)
 h3_pd_size_in = input.string('Tiny', 'Text', options = ['Tiny', 'Small', 'Normal'], inline = 'h3d2', group = gH3)
@@ -130,7 +127,6 @@ h3_pd_cur_style_in = input.string('Solid', 'Current Day', options = ['Solid', 'D
 h3_sep_col = input.color(color.new(#000000, 40), '', inline = 'h3sep', group = gH3)
 h3_sep_in = input.string('Dotted', 'Separator', options = ['Solid', 'Dashed', 'Dotted', 'Off'], inline = 'h3sep', group = gH3, tooltip = 'Vertical separator line at the open of the running candle (Timeframe above: the daily separator on Daily).')
 h3_sep_width = input.int(1, 'Width', options = [1, 2, 3], inline = 'h3sep', group = gH3)
-pw_show = input.bool(false, 'Weekly Levels', group = gH3, tooltip = 'PW-H / PW-L / PW-EQ of last week (EQ = 50%, the weekly T-Spot line of Mang Bob), same colour / style as the PD levels, from the bar of the extreme to 10 bars past the last bar. Built from the chart candles (weekly boundary of the chart symbol). Not drawn when Timeframe above is Weekly.')
 op_mode_in = input.string('18:00 NY', 'Open Lines', options = ['18:00 NY', 'Midnight NY', 'Chart', 'Off'], inline = 'op', group = gH3, tooltip = 'DO = open of the running day, WO = open of the running week, horizontal line from the open bar to 10 bars past the last bar, in the Global Text Color. 18:00 NY = the GxT day (4H 18 / 22 / 02 / 06 / 10 / 14), week from Sunday 18:00 NY, the same on every broker. Midnight NY = true day open, week from Monday 00:00 NY. Chart = the daily / weekly candle of the chart symbol (e.g. OANDA 17:00). Intraday charts only.')
 op_style_in = input.string('Dotted', '', options = ['Solid', 'Dashed', 'Dotted'], inline = 'op', group = gH3)
 
@@ -446,7 +442,7 @@ f_run_htf_pane(array<UDT_HTF_Candle> _candles, HtfPaneCfg _cfg, int _offset, flo
 f_htf_cfg(_pane, _tf) =>
     _sec = f_htf_seconds(_tf)
     _sync_off = _tf == ''
-    _show_input = _pane == 1 ? htf_sweeps_tf_1_show : _pane == 2 ? htf_sweeps_tf_2_show : (h3_pd_show or h3_sh_show)
+    _show_input = _pane == 1 ? htf_sweeps_tf_1_show : _pane == 2 ? htf_sweeps_tf_2_show : h3_pd_show
     _show = _show_input and not _sync_off and not na(_sec) and tf_sec < _sec
     _candle_show = _show
     HtfPaneCfg.new(_show, _candle_show, _tf, true, _pane)
@@ -1872,38 +1868,6 @@ if sl_ok
     f_sl_step(sl_rec.get(0), sl_in0, sl_in0[1])
     f_sl_step(sl_rec.get(1), sl_in1, sl_in1[1])
 
-// WEEKLY LEVELS (minggu lalu) dari candle chart
-var float wk_h = na
-var float wk_l = na
-var int wk_hx = na
-var int wk_lx = na
-var int wk_ox = na
-var float pw_h = na
-var float pw_l = na
-var int pw_hx = na
-var int pw_lx = na
-var int pw_ox = na
-bool wk_on = pw_show and tf_sec < TF_SEC_W and h3_tf_in != 'Weekly'
-if wk_on
-    if timeframe.change('W') or na(wk_h)
-        if not na(wk_h)
-            pw_h := wk_h
-            pw_l := wk_l
-            pw_hx := wk_hx
-            pw_lx := wk_lx
-            pw_ox := wk_ox
-        wk_h := high
-        wk_l := low
-        wk_hx := bar_index
-        wk_lx := bar_index
-        wk_ox := bar_index
-    else
-        if high > wk_h
-            wk_h := high
-            wk_hx := bar_index
-        if low < wk_l
-            wk_l := low
-            wk_lx := bar_index
 // OPEN HARIAN / MINGGUAN (18:00 NY, Midnight NY, atau candle chart)
 bool op_on = op_mode_in != 'Off' and tf_sec < TF_SEC_D
 int op_shift = op_mode_in == '18:00 NY' ? 6 * 3600000 : 0
@@ -2068,7 +2032,7 @@ f_smt_size() =>
     smt_label_size_input == 'Tiny' ? size.tiny : smt_label_size_input == 'Normal' ? size.normal : smt_label_size_input == 'Large' ? size.large : size.small
 f_smt_mark(int x1, float y1, int x2, float y2, string nm, bool bull, bool pane = false, bool live = false) =>
     color smc = pane ? smt_pane_color_input : smt_color_input
-    string sst = live ? 'Dashed' : smt_line_style_input  // SMT yang masih berjalan (Live) = putus-putus
+    string sst = live ? 'Dashed' : pane ? smt_line_style_input : 'Dotted'  // Live = putus-putus; Confirmed di chart = dotted
     line_st = sst == 'Dashed' ? line.style_dashed : sst == 'Dotted' ? line.style_dotted : line.style_solid
     if not na(x1) and not na(x2) and not na(y1) and not na(y2)
         bin.bin_ln.push(line.new(x1 = x1, y1 = y1, x2 = x2, y2 = y2, xloc = xloc.bar_index, color = smc, style = line_st, width = smt_line_width_input))
@@ -2324,17 +2288,9 @@ f_draw_pane_sweeps() =>
 // Session Levels (chart): belum tersapu = sampai 10 bar setelah bar terakhir, nama di kanan; tersapu = berhenti di bar penyapu, nama di ujung
 f_op_st() =>
     op_style_in == 'Solid' ? line.style_solid : op_style_in == 'Dotted' ? line.style_dotted : line.style_dashed
-f_draw_wk_op() =>  // Weekly Levels + Open Lines
+f_draw_wk_op() =>  // Open Lines (DO / WO); Weekly Levels dihapus
     int xe = bar_index + 10
     int back = bar_index - 4900
-    if wk_on and not na(pw_h)
-        string pf = 'PW-'
-        for k = 0 to 2
-            float y = k == 0 ? pw_h : k == 1 ? pw_l : (pw_h + pw_l) / 2.0
-            int xx = math.max(k == 0 ? pw_hx : k == 1 ? pw_lx : pw_ox, back)
-            if xe > xx
-                bin.bin_ln.push(line.new(x1 = xx, y1 = y, x2 = xe, y2 = y, xloc = xloc.bar_index, color = h3_pd_col, style = h3_pd_st, width = h3_pd_width))
-                bin.bin_lbl.push(label.new(x = xe, y = y, text = pf + (k == 0 ? 'H' : k == 1 ? 'L' : 'EQ'), xloc = xloc.bar_index, style = label.style_label_left, color = color.new(color.white, 100), textcolor = h3_pd_col, size = h3_pd_size, text_font_family = global_font_family))
     if op_on
         for k = 0 to 1
             float y = k == 0 ? do_px : wo_px
@@ -2494,8 +2450,6 @@ f_draw_h3() =>
         int back = bar_index - 4900
         string pf = h3_tf_in == 'Weekly' ? 'PW-' : 'PD-'
         int bx1 = math.max(pv.o_idx, back)
-        if h3_sh_show and rc.o_idx > bx1 and not na(pv.h) and not na(pv.l)
-            f_idx_box(bx1, pv.h, rc.o_idx, pv.l, color.new(color.white, 100), pv.c > pv.o ? h3_pd_bull : h3_pd_bear)
         if h3_pd_show and rc.o_idx >= back and not na(pv.h) and not na(pv.l)
             if h3_sep_in != 'Off'
                 bin.bin_ln.push(line.new(x1 = rc.o_idx, y1 = pv.l, x2 = rc.o_idx, y2 = pv.h, xloc = xloc.bar_index, extend = extend.both, color = h3_ln_col, style = h3_sep_in == 'Dashed' ? line.style_dashed : h3_sep_in == 'Dotted' ? line.style_dotted : line.style_solid, width = h3_sep_width))
