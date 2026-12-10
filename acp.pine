@@ -1447,6 +1447,8 @@ type SfEvt
     float bt
     float bb
     int gx = na  // bar tengah FVG (kiri kotak); x1 / y1 = wick retrace sebelumnya
+    int px = na  // bar candle ke-3 FVG bila PSP di sana (◌), na = tidak
+    float py = na
     float sw = na  // swing ekspansi (high untuk bullish); ujung garis mengikuti retrace sampai swing ini ditembus
 var array<SfEvt> sf_evts = array.new<SfEvt>()
 bool sf_on = sf_show and smt_on and smt_req_tf == '' and (sf_where_in == 'Chart' or sf_where_in == 'Both')
@@ -1506,6 +1508,21 @@ f_sf_extend(array<SfEvt> lv, float h, float l, int x) =>
                 e.x2 := x
                 e.y2 := e.bull ? l : h
     0
+// PSP di bar chart (offset off): warna close chart berbeda dengan simbol SMT (pasangan inverse: sama)
+f_sf_psp(int off) =>
+    bool r = false
+    if off >= 0 and off <= 4900
+        float cd = close[off] - open[off]
+        if cd != 0
+            for slot = 1 to 2
+                if slot == 1 or smt_sym2_enable_input
+                    float so = slot == 1 ? smt_s1_o[off] : smt_s2_o[off]
+                    float sc = slot == 1 ? smt_s1_c[off] : smt_s2_c[off]
+                    if not na(so) and not na(sc) and sc != so
+                        bool inv = slot == 1 ? smt_sym1_inverse : smt_sym2_inverse
+                        if inv ? (cd > 0) == (sc > so) : (cd > 0) != (sc > so)
+                            r := true
+    r
 f_sf_eval() =>
     for k = 0 to 1
         bool bull = k == 0
@@ -1529,6 +1546,10 @@ f_sf_eval() =>
                 int x1 = na(rx) ? bar_index - 1 : lt_rxi.get(ci)
                 float y1 = na(rx) ? (bull ? low[1] : high[1]) : rx
                 SfEvt ne = SfEvt.new(bull = bull, x1 = x1, y1 = y1, x2 = bar_index, y2 = bull ? low : high, bt = lt_top.get(ci), bb = lt_bot.get(ci), gx = lt_x.get(ci), sw = f_sf_swing(lt_x.get(ci) - 1, bull))
+                int p3 = bar_index - (lt_x.get(ci) + 1)  // candle ke-3 FVG (sesudah candle ekspansi)
+                if f_sf_psp(p3)
+                    ne.px := lt_x.get(ci) + 1
+                    ne.py := bull ? high[p3] : low[p3]
                 sf_evts.push(ne)
                 sf_live.set(k, ne)
                 while sf_evts.size() > 10
@@ -2448,6 +2469,8 @@ f_draw_sf() =>  // SMT Fill di chart: kotak FVG (bar tengah -> bar fill) + garis
                 color c = e.bull ? sf_col_bull : sf_col_bear
                 bin.bin_box.push(box.new(left = e.gx, top = e.bt, right = e.x2, bottom = e.bb, xloc = xloc.bar_index, border_color = color.new(c, 100), border_width = 0, bgcolor = color.new(c, 85)))
                 bin.bin_ln.push(line.new(x1 = e.x1, y1 = e.y1, x2 = e.x2, y2 = e.y2, xloc = xloc.bar_index, color = c, style = line.style_solid, width = smt_line_width_input))
+                if not na(e.px)  // SS PSP + SMT Fill (Lathyrus): ◌ di candle PSP sesudah ekspansi
+                    bin.bin_lbl.push(label.new(x = e.px, y = e.py, text = psp_sym_txt, xloc = xloc.bar_index, style = e.bull ? label.style_label_down : label.style_label_up, color = color.new(color.white, 100), textcolor = c, size = psp_sym_size, text_font_family = global_font_family))
     if sfp_on and htf1_cfg.show and hp_evts.size() > 0  // panel HTF1
         for e in hp_evts
             UDT_HTF_Candle ca = f_fm_pane_candle(e.x1)

@@ -3,6 +3,7 @@ File indikator: acp.pine
 Urutan: terbaru di atas. Huruf setelah nomor versi = urutan revisi (a, b, c ... z, aa, ab).
 
 === Mark IV, Mark III, Mark II bj-bp ===
+[Mark IV bg] SMT Fill di chart: ◌ di candle ke-3 FVG bila candle itu PSP (SS PSP + SMT Fill, Lathyrus). Replay 1H: 74% vs 64%.
 [Mark IV bf] SMT Fill: ujung garis mengikuti wick terdalam retrace setelah fill, sampai swing ekspansi ditembus atau chart masuk ke gap-nya. Chart dan panel HTF1.
 [Mark IV be] Sweep yang sudah terjadi gugur lagi bila candle tertutup berikutnya close melewati levelnya. Baru: potential sweep candle berjalan (putus-putus), hilang selama harga di luar level, muncul lagi saat kembali ke dalam.
 [Mark IV bd] Sweep HTF: disembunyikan selama harga di luar levelnya, muncul lagi saat harga kembali ke dalam range (tidak gugur permanen).
