@@ -3,6 +3,7 @@ File indikator: acp.pine
 Urutan: terbaru di atas. Huruf setelah nomor versi = urutan revisi (a, b, c ... z, aa, ab).
 
 === Mark IV, Mark III, Mark II bj-bp ===
+[Mark IV bl] SMT Mode Automatic dihapus; simbol SMT diisi manual (daftar pasangan di Panduan acp.).
 [Mark IV bk] Garis SMT Confirmed di chart dotted (Live putus-putus, panel solid). Dihapus: Shade dan Weekly Levels.
 [Mark IV bj] Label garis SMT selalu SMT (tanpa nama pair).
 [Mark IV bi] Bersih-bersih: kode tanda ✕ dihapus; Vertical Lines satu toggle (garis + jam); pairing HTF1 FM dihapus; Previous HTF Levels hanya Daily / Weekly.

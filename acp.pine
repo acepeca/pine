@@ -141,12 +141,11 @@ sl_un_in = input.string('Solid', 'Unswept Lines', options = ['Solid', 'Dashed', 
 sl_sw_in = input.string('Dashed', 'Swept Lines', options = ['Solid', 'Dashed', 'Dotted'], inline = 'sls', group = gLiq)
 
 // ASSET CORRELATION
-smt_mode_input = input.string('Manual', 'SMT Mode', options = ['Automatic', 'Manual'], inline = 'smt_mode', group = gCorr, tooltip = 'Automatic: pairs from the chart group (forex triads with DXY, index CFDs vs NQ / ES / YM futures, futures among themselves, oil USOIL / RBOB / HEAT, gold quad XAUUSD / XAGUSD / XAUEUR / XAUGBP); inverse when exactly one side is the DXY; one fixed provider per symbol (FOREXCOM / CME / CBOT / FXCM ...), no fallback. Manual: the symbols below.')
-smt_sym1_manual_input = input.symbol('ESAFX:XAGUSD', '1.', inline = 'smt_sym1', group = gCorr)
+smt_sym1_manual_input = input.symbol('ESAFX:XAGUSD', '1.', inline = 'smt_sym1', group = gCorr, tooltip = 'SMT symbols are set by hand. Tick Inverse when the symbol moves against the chart (e.g. DXY vs EURUSD / GBPUSD). Pair list for forex / indices / oil: see the acp. guide.')
 smt_sym1_inverse_input = input.bool(false, 'Inverse', inline = 'smt_sym1', group = gCorr)
 smt_sym2_enable_input = input.bool(true, 'Second SMT', inline = 'smt_sym2', group = gCorr, tooltip = 'Off = one symbol (label SMT, one request). On = a second symbol (one more request); the label then names the pair(s).')
-smt_sym2_manual_input = input.symbol('OANDA:XAUGBP', '2.', inline = 'smt_sym2', group = gCorr, active = smt_sym2_enable_input and smt_mode_input == 'Manual')
-smt_sym2_inverse_input = input.bool(false, 'Inverse', inline = 'smt_sym2', group = gCorr, active = smt_sym2_enable_input and smt_mode_input == 'Manual')
+smt_sym2_manual_input = input.symbol('OANDA:XAUGBP', '2.', inline = 'smt_sym2', group = gCorr, active = smt_sym2_enable_input)
+smt_sym2_inverse_input = input.bool(false, 'Inverse', inline = 'smt_sym2', group = gCorr, active = smt_sym2_enable_input)
 
 // SMT DETECTION
 smt_where = input.string('Both', 'SMT', options = ['Chart', 'Pane', 'Both', 'Off'], tooltip = 'Chart: FM SMT of the shown setups (C1 -> C2, C2 -> C3), wick to wick on the chart. Pane: the same in the HTF1 pane plus HTF Candle SMT (each HTF1 candle vs the last Lookback candles: the chart takes the level and a symbol does not, or the other way round). Both / Off. One request per active symbol.', inline = 'smt_top', group = gSMTd)
@@ -1113,131 +1112,14 @@ if fm_ic_show and cisd_show and fm_valid and fm_in_win and barstate.isconfirmed
             FmIcUpdate(h, h.is_invalid or h.is_void or h.c4_invalid or not h.c4_active)
 
 //==============================================================================
-// SMT (FM) — resolver simbol, data pembanding, tracker HTF1, pengecekan C1-C2 / C2-C3
+// SMT (FM) — simbol manual, data pembanding, tracker HTF1, pengecekan C1-C2 / C2-C3
 //==============================================================================
-smtInList(string s, string csv) =>
-    str.contains("," + csv + ",", "," + s + ",")
-
-// Instrumen logis dari chart. Futures dicocokkan lewat root dan hanya bila simbolnya future.
-smtLogicalKey() =>
-    string r = str.upper(syminfo.root)
-    string t = str.upper(syminfo.ticker)
-    string k = ""
-    if syminfo.type == "futures"
-        if smtInList(r, "NQ,MNQ")
-            k := "FNQ"
-        else if smtInList(r, "ES,MES")
-            k := "FES"
-        else if smtInList(r, "YM,MYM")
-            k := "FYM"
-    else if smtInList(t, "EURUSD")
-        k := "EURUSD"
-    else if smtInList(t, "GBPUSD")
-        k := "GBPUSD"
-    else if smtInList(t, "AUDUSD")
-        k := "AUDUSD"
-    else if smtInList(t, "NZDUSD")
-        k := "NZDUSD"
-    else if smtInList(t, "DXY,USDX,USDOLLAR")
-        k := "DXY"
-    else if smtInList(t, "NAS100")
-        k := "NAS100"
-    else if smtInList(t, "US30")
-        k := "US30"
-    else if smtInList(t, "SP500")
-        k := "SP500"
-    else if smtInList(t, "USOIL,WTICOUSD,XTIUSD")
-        k := "USOIL"
-    else if smtInList(t, "RBOBGASOLINE,RBOB,GASOLINE")
-        k := "RBOB"
-    else if smtInList(t, "HEATINGOIL,HEATOIL")
-        k := "HEAT"
-    else if smtInList(t, "XAUUSD,GOLD")
-        k := "XAUUSD"
-    else if smtInList(t, "XAGUSD,SILVER")
-        k := "XAGUSD"
-    else if smtInList(t, "XAUEUR")
-        k := "XAUEUR"
-    else if smtInList(t, "XAUGBP")
-        k := "XAUGBP"
-    k
-
-// Dua anggota lainnya. CFD indeks dibandingkan dengan futures; selain itu triad simetris.
-smtOther(string key, bool second, bool dxyAus) =>
-    switch key
-        "EURUSD" => second ? "DXY" : "GBPUSD"
-        "GBPUSD" => second ? "DXY" : "EURUSD"
-        "AUDUSD" => second ? "DXY" : "NZDUSD"
-        "NZDUSD" => second ? "DXY" : "AUDUSD"
-        "DXY"    => dxyAus ? (second ? "NZDUSD" : "AUDUSD") : (second ? "GBPUSD" : "EURUSD")
-        "NAS100" => second ? "FES" : "FYM"
-        "SP500"  => second ? "FNQ" : "FYM"
-        "US30"   => second ? "FES" : "FNQ"
-        "FNQ"    => second ? "FYM" : "FES"
-        "FES"    => second ? "FYM" : "FNQ"
-        "FYM"    => second ? "FES" : "FNQ"
-        "USOIL"  => second ? "HEAT" : "RBOB"
-        "RBOB"   => second ? "HEAT" : "USOIL"
-        "HEAT"   => second ? "RBOB" : "USOIL"
-        => ""
-
-// Quad emas: tiga anggota lain dari grup 4 simbol
-smtOtherQuad(string key, int slot) =>
-    switch key
-        "XAUUSD" => slot == 1 ? "XAGUSD" : slot == 2 ? "XAUEUR" : "XAUGBP"
-        "XAGUSD" => slot == 1 ? "XAUUSD" : slot == 2 ? "XAUEUR" : "XAUGBP"
-        "XAUEUR" => slot == 1 ? "XAUUSD" : slot == 2 ? "XAGUSD" : "XAUGBP"
-        "XAUGBP" => slot == 1 ? "XAUUSD" : slot == 2 ? "XAGUSD" : "XAUEUR"
-        => ""
-
-// Simbol provider pilihan per instrumen logis
-smtPrimary(string key) =>
-    switch key
-        "EURUSD" => "FOREXCOM:EURUSD"
-        "GBPUSD" => "FOREXCOM:GBPUSD"
-        "AUDUSD" => "FOREXCOM:AUDUSD"
-        "NZDUSD" => "FOREXCOM:NZDUSD"
-        "DXY"    => "FOREXCOM:USDX"
-        "NAS100" => "FXCM:NAS100"
-        "US30"   => "FXCM:US30"
-        "SP500"  => "VANTAGE:SP500"
-        "FNQ"    => "CME_MINI:NQ1!"
-        "FES"    => "CME_MINI:ES1!"
-        "FYM"    => "CBOT_MINI:YM1!"
-        "USOIL"  => "FOREXCOM:USOIL"
-        "RBOB"   => "CMCMARKETS:RBOBGASOLINE"
-        "HEAT"   => "CAPITALCOM:HEATINGOIL"
-        "XAUUSD" => "FOREXCOM:XAUUSD"
-        "XAGUSD" => "FOREXCOM:XAGUSD"
-        "XAUEUR" => "FOREXCOM:XAUEUR"
-        "XAUGBP" => "FOREXCOM:XAUGBP"
-        => ""
-
-// Sebuah pasangan inverse tepat bila salah satu sisinya DXY
-smtInverse(string a, string b) =>
-    (a == "DXY") != (b == "DXY")
-
-// Kunci logis anggota pembanding 1 / 2 / 3 untuk chart ini ('' = tidak ada). String sederhana (tetap selama skrip),
-// sehingga request di bawah berupa request biasa, bukan dinamis.
-smtOtherKey(int slot) =>
-    string key = smtLogicalKey()
-    string o = ""
-    if key != ""
-        bool dxyAus = false  // DXY Auto Pair dihapus: EURUSD + GBPUSD
-        bool isQuad = smtOtherQuad(key, 1) != ""
-        o := isQuad ? smtOtherQuad(key, slot) : smtOther(key, slot == 2, dxyAus)
-    o
-
 bool smt_on = smt_show_input and cisd_show and fm_valid
 bool smt_data_on = (smt_show_input or psp_show) and cisd_show and fm_valid  // request ini juga melayani PSP
-bool smt_auto = smt_mode_input == 'Automatic'
-string smt_key = smtLogicalKey()
-string smt_o1 = smtOtherKey(1)
-string smt_o2 = smtOtherKey(2)
-string smt_sym1_resolved = smt_auto ? smtPrimary(smt_o1) : smt_sym1_manual_input
-string smt_sym2_resolved = smt_auto ? smtPrimary(smt_o2) : smt_sym2_manual_input
-bool smt_sym1_inverse = smt_auto ? smtInverse(smt_key, smt_o1) : smt_sym1_inverse_input
-bool smt_sym2_inverse = smt_auto ? smtInverse(smt_key, smt_o2) : smt_sym2_inverse_input
+string smt_sym1_resolved = smt_sym1_manual_input  // hanya manual
+string smt_sym2_resolved = smt_sym2_manual_input
+bool smt_sym1_inverse = smt_sym1_inverse_input
+bool smt_sym2_inverse = smt_sym2_inverse_input
 string smt_sym1_ticker = smt_sym1_resolved != "" ? syminfo.ticker(smt_sym1_resolved) : ""
 string smt_sym2_ticker = smt_sym2_resolved != "" ? syminfo.ticker(smt_sym2_resolved) : ""
 int smt_n_active = (smt_sym1_resolved != '' ? 1 : 0) + (smt_sym2_enable_input and smt_sym2_resolved != '' ? 1 : 0)  // satu simbol -> label 'SMT'
