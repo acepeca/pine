@@ -49,7 +49,7 @@ global_mono_font = input.bool(true, 'Monospaced Font', group = gGen)
 global_text_color = input.color(#636363, 'Global Text Color', inline='gtxt', group = gGen)
 
 // SETUP PROFILE
-htf1_fractal_input = input.string('MD', 'HTF1 Fractal', options = ['Automatic', 'FM', 'MD', 'Custom'], group = gProf, tooltip = 'FM pairing for HTF1 (the CISD model runs on HTF1, also when the HTF1 pane is hidden). Pairs from the materials only (Gareth / Mang Bob): W <- D swing, D <- 4H swing, 4H / 7H <- 1H / 30m swing, 1H <- 15m swing (PO3 slide), 1H / 30m executed on 5m / 3m.\n\nAutomatic: 3m→30m, 5m→1H, 15m→1H, 30m→4H, 1H→4H, 4H→D, D→W (other chart timeframes: no model, use Custom).\nFM (system pairing): 1m→15m, 3m→15m, 5m→1H, 15m→4H, 30m→4H, 1H→7H, D→W, M→3M (other chart timeframes: no model).\nMD: 1m→15m, 3m→30m, 5m→1H, 15m→4H, 30m→4H, 1H→D, 4H→W, D→M (other chart timeframes: no model).\nCustom: HTF1 TF Source.\nA fixed pair needs a chart timeframe below its HTF, otherwise HTF1 is off.')
+htf1_fractal_input = input.string('MD', 'HTF1 Fractal', options = ['Automatic', 'MD', 'Custom'], group = gProf, tooltip = 'FM pairing for HTF1 (the CISD model runs on HTF1, also when the HTF1 pane is hidden). Pairs from the materials only (Gareth / Mang Bob): W <- D swing, D <- 4H swing, 4H / 7H <- 1H / 30m swing, 1H <- 15m swing (PO3 slide), 1H / 30m executed on 5m / 3m.\n\nAutomatic: 3m→30m, 5m→1H, 15m→1H, 30m→4H, 1H→4H, 4H→D, D→W (other chart timeframes: no model, use Custom).\nMD: 1m→15m, 3m→30m, 5m→1H, 15m→4H, 30m→4H, 1H→D, 4H→W, D→M (other chart timeframes: no model).\nCustom: HTF1 TF Source.\nA fixed pair needs a chart timeframe below its HTF, otherwise HTF1 is off.')
 htf_sweeps_tf_1_custom_tf = input.string('1h', 'TF Source', options = ['3m', '5m', '15m', '30m', '90m', '1h', '2h', '3h', '4h', '6h', '12h', 'D', '3D', 'W', 'M', '3M', '6M', '12M'], group = gProf, active = htf1_fractal_input == 'Custom')
 htf_sweeps_tf_1_show = input.bool(true, 'Show HTF1 Pane', inline = 'TF1_pane', group = gProf)
 htf_sweeps_tf_1_number = input.int(4, 'Candles', minval = 1, maxval = 60, inline = 'TF1_pane', group = gProf, active = htf_sweeps_tf_1_show)
@@ -75,10 +75,7 @@ ho_show = input.bool(true, 'HTF Open', tooltip = 'Horizontal line at the open of
 ho_style_input = input.string('Solid', '', options = ['Solid', 'Dashed', 'Dotted'], inline = 'HO', group = gCand)
 ho_width = input.int(1, 'Width', options = [1, 2, 3], inline = 'HO', group = gCand)
 vl_color = input.color(color.new(#000000, 71), '', inline = 'VL', group = gCand)
-vl_mode = input.string('Off', 'Vertical Lines', options = ['Line + Time', 'Time only', 'Line only', 'Off'], tooltip = 'Open of the last HTF1 candles (running day + the last line of the previous day). Line + Time: vertical line from the lowest low to the highest high of those candles, open time above (HH:mm New York; weekday for Daily and higher), ▾ = C2 open of the setups in a Display Cap slot. Time only: no full line, only the time / ▾ label with a short tick from the high to the label. Line only: lines without text. Off.', inline = 'VL', group = gCand)
-bool vl_show = vl_mode != 'Off'
-bool vl_line_on = vl_mode == 'Line + Time' or vl_mode == 'Line only'
-bool vl_time_on = vl_mode == 'Line + Time' or vl_mode == 'Time only'
+vl_show = input.bool(false, 'Vertical Lines', tooltip = 'Open of the last HTF1 candles (running day + the last line of the previous day): vertical line from the lowest low to the highest high of those candles, open time above (HH:mm New York; weekday for Daily and higher).', inline = 'VL', group = gCand)
 vl_count = input.int(6, 'Count', minval = 1, maxval = 50, inline = 'VL', group = gCand)
 vl_size_input = input.string('Small', 'Text Size', options = ['Tiny', 'Small', 'Normal'], inline = 'VLT', group = gCand)
 vl_txt_color = input.color(#000000, 'Text', inline = 'VLT', group = gCand)
@@ -120,7 +117,7 @@ bias_filter = input.string('Dim', 'Filter', options = ['Off', 'Dim', 'Hide'], in
 seq_show = input.bool(true, 'Sequence 4H', group = gBias, tooltip = 'Gareth 4H profile of the running 4H candle (chart below 4H), shown in the status bar with its New York open hour: Reversal = it swept the previous 4H high / low and is back inside (a C2 on 4H); Continuation = the previous 4H was an expansion (body >= half its range, close beyond the 4H before it) and this one holds above / below that candle\'s EQ; Aligned = the previous 4H expanded and this one retraces past its EQ (wait for a new swing); Inside = none. When the last closed 4H was a manipulation (it swept and closed back inside), the next 4H is expected to continue: "manip 02 -> cont 06". A reversal whose close has not passed the open of the 4H before it is shown as Range (▼ / ▲), in grey (weaker, choppy: replay 2025-26 XAU 47% vs 61% taking the level first); a manipulation whose close has not passed the open of the 4H before it reads "manip 02 -> range 06", in grey.')
 
 // PREVIOUS HTF LEVELS (PDH / PDL / PDEQ)
-h3_tf_in = input.string('Daily', 'Timeframe', options = ['4H', '7H', 'Daily', 'Weekly'], group = gH3, tooltip = 'Timeframe candle sebelumnya untuk PDH / PDL / PEQ dan Shade (4H: P4H-, 7H: P7H-, Daily: PD-, Weekly: PW-). Tidak ada panel HTF3 lagi: hanya garis level dan shade di chart. Dihitung hanya bila timeframe chart di bawahnya.')
+h3_tf_in = input.string('Daily', 'Timeframe', options = ['Daily', 'Weekly'], group = gH3, tooltip = 'Mark III a / IV bi. Timeframe candle sebelumnya untuk PDH / PDL / PEQ dan Shade (Daily: PD-, Weekly: PW-). Tidak ada panel HTF3 lagi: hanya garis level dan shade di chart. Dihitung hanya bila timeframe chart di bawahnya.')
 h3_pd_col = input.color(#636363, '', inline = 'h3d', group = gH3)
 h3_pd_show = input.bool(true, 'PDH / PDL / PEQ', tooltip = 'Tiga titik candle sebelumnya (PD-H / PD-L / PD-EQ; EQ = (high + low) / 2): garis dari open candle sebelumnya ke open candle berjalan (Style), lalu putus-putus di candle berjalan (Current Day) sampai 10 bar setelah bar terakhir, nama di ujungnya. Garis vertikal pemisah di open candle berjalan.', inline = 'h3d', group = gH3)
 h3_sh_show = input.bool(false, 'Shade', inline = 'h3sh', group = gH3, tooltip = 'Kotak shade range candle sebelumnya (high ke low, dari open sampai close-nya); warna pertama = bullish, kedua = bearish (doji = bearish).')
@@ -466,16 +463,12 @@ f_update_htf_pane(array<UDT_HTF_Candle> candles, HtfPaneCfg cfg, int count, bool
 // Pairing HTF1 (FM 'Fractal'). Automatic memetakan timeframe chart; pasangan tetap mengembalikan HTF-nya.
 f_fm_auto_htf() =>  // hanya pasangan material
     tf_sec == 180 ? '30' : tf_sec == 300 ? '60' : tf_sec == 900 ? '60' : tf_sec == 1800 ? '240' : tf_sec == 3600 ? '240' : tf_sec == TF_SEC_240 ? 'D' : tf_sec == TF_SEC_D ? 'W' : ''
-// Pairing sistem FM: 1m→15m, 3m→15m, 5m→1H, 15m→4H, 30m→4H, 1H→7H, D→W, M→3M
-f_fm_sys_htf() =>
-    tf_sec == 60 ? '15' : tf_sec == 180 ? '15' : tf_sec == 300 ? '60' : tf_sec == 900 ? '240' : tf_sec == 1800 ? '240' : tf_sec == 3600 ? TF_7H : tf_sec == TF_SEC_D ? 'W' : tf_sec == TF_SEC_M ? '3M' : ''
 // Pairing MD: 1m→15m, 3m→30m, 5m→1H, 15m→4H, 30m→4H, 1H→D, 4H→W, D→M
 f_fm_md_htf() =>
     tf_sec == 60 ? '15' : tf_sec == 180 ? '30' : tf_sec == 300 ? '60' : tf_sec == 900 ? '240' : tf_sec == 1800 ? '240' : tf_sec == 3600 ? 'D' : tf_sec == TF_SEC_240 ? 'W' : tf_sec == TF_SEC_D ? 'M' : ''
 f_fm_htf1() =>
     switch htf1_fractal_input
         'Automatic' => f_fm_auto_htf()
-        'FM' => f_fm_sys_htf()
         'MD' => f_fm_md_htf()
         'Custom' => QTU.actualTf(htf_sweeps_tf_1_custom_tf)
         => f_fm_auto_htf()
@@ -488,7 +481,7 @@ var string htf2_tf_sel = htf_sweeps_tf_2_custom_tf == 'Sync HTF1' ? f_htf2_sync(
 var string actual_tf_2 = htf2_tf_sel
 var HtfPaneCfg htf1_cfg = f_htf_cfg(1, actual_tf_1)
 var HtfPaneCfg htf2_cfg = f_htf_cfg(2, actual_tf_2)
-var string actual_tf_3 = h3_tf_in == 'Weekly' ? 'W' : h3_tf_in == '4H' ? '240' : h3_tf_in == '7H' ? TF_7H : 'D'  // 4H / 7H / D / W
+var string actual_tf_3 = h3_tf_in == 'Weekly' ? 'W' : 'D'  // Daily / Weekly
 var HtfPaneCfg htf3_cfg = f_htf_cfg(3, actual_tf_3)
 
 // 7H: library tidak mengenal '420' -> jendela sendiri (cukup bar untuk candle panel, seperti GG)
@@ -1992,10 +1985,8 @@ f_fm_draw_cisd() =>
     0
 
 // Label C. Chart: pada bar wick tiap candle; titik yang sama dua kali (C2 satu setup = C1 setup berikutnya) -> satu label 'C2/C1'.
-f_fm_lbl_x_size() =>  // x merah satu ukuran lebih besar dari label C
-    fm_lbl_size == size.tiny ? size.small : fm_lbl_size == size.small ? size.normal : size.large
 f_fm_lbl(int x, float y, string txt, bool bull, bool inv) =>
-    label.new(x = x, y = y, text = txt, xloc = xloc.bar_index, yloc = yloc.price, style = bull ? label.style_label_up : label.style_label_down, color = color.new(color.white, 100), textcolor = inv ? fm_lbl_invalid : fm_lbl_valid, size = str.startswith(txt, '✕') ? f_fm_lbl_x_size() : fm_lbl_size, text_font_family = global_font_family)
+    label.new(x = x, y = y, text = txt, xloc = xloc.bar_index, yloc = yloc.price, style = bull ? label.style_label_up : label.style_label_down, color = color.new(color.white, 100), textcolor = inv ? fm_lbl_invalid : fm_lbl_valid, size = fm_lbl_size, text_font_family = global_font_family)
 f_fm_lbl_add(array<string> keys, array<label> lbls, int x, float y, string txt, bool bull, bool inv, string tip = '') =>
     if not na(x) and not na(y)
         string k = str.tostring(x) + '|' + str.tostring(y)
@@ -2051,21 +2042,14 @@ f_draw_vlines() =>  // garis vertikal hari berjalan + 1 garis terakhir hari sebe
                 bot := na(bot) ? vl_lo.get(i) : math.min(bot, vl_lo.get(i))
         if not na(top)
             float y = top + 0.5 * nz(vl_bar_rng, 0)
-            array<int> c2_opens = array.new<int>()
-            for sl in f_fm_slots()
-                c2_opens.push(sl.htf_candle_idx)
             int last_x = na
             for i = 0 to vl_idx.size() - 1
                 int x = vl_idx.get(i)
                 if vl_dayname or na(vl_day0) or x >= vl_day0 or i == keep_prev
-                    if vl_line_on
-                        bin.bin_ln.push(line.new(x1 = x, y1 = bot, x2 = x, y2 = top, xloc = xloc.bar_index, extend = extend.none, color = vl_color, style = line.style_solid, width = 1))
-                    bool c2o = c2_opens.includes(x)
-                    if vl_time_on and (i == 0 or c2o or na(last_x) or last_x - x >= vl_gap)  // lewati label yang terlalu dekat
+                    bin.bin_ln.push(line.new(x1 = x, y1 = bot, x2 = x, y2 = top, xloc = xloc.bar_index, extend = extend.none, color = vl_color, style = line.style_solid, width = 1))
+                    if i == 0 or na(last_x) or last_x - x >= vl_gap  // lewati label yang terlalu dekat
                         last_x := x
-                        if not vl_line_on and y > top  // Time only: tick pendek dari high ke label
-                            bin.bin_ln.push(line.new(x1 = x, y1 = top, x2 = x, y2 = y, xloc = xloc.bar_index, extend = extend.none, color = vl_color, style = line.style_solid, width = 1))
-                        bin.bin_lbl.push(label.new(x = x, y = y, text = vl_txt.get(i) + (c2o ? ' ▾' : ''), xloc = xloc.bar_index, yloc = yloc.price, style = label.style_label_down, color = color.new(color.white, 100), textcolor = vl_txt_color, size = vl_size, text_font_family = global_font_family))
+                        bin.bin_lbl.push(label.new(x = x, y = y, text = vl_txt.get(i), xloc = xloc.bar_index, yloc = yloc.price, style = label.style_label_down, color = color.new(color.white, 100), textcolor = vl_txt_color, size = vl_size, text_font_family = global_font_family))
     0
 // HTF Open (panggil setelah panel HTF1 diposisikan): bar pertama candle HTF1 berjalan -> candle panelnya
 // HTF Open (panggil setelah panel HTF1 diposisikan): bar pertama candle HTF1 berjalan -> candle panelnya
@@ -2508,7 +2492,7 @@ f_draw_h3() =>
         UDT_HTF_Candle rc = htf_3_candles.get(0)
         UDT_HTF_Candle pv = htf_3_candles.get(1)
         int back = bar_index - 4900
-        string pf = h3_tf_in == 'Weekly' ? 'PW-' : h3_tf_in == '4H' ? 'P4H-' : h3_tf_in == '7H' ? 'P7H-' : 'PD-'
+        string pf = h3_tf_in == 'Weekly' ? 'PW-' : 'PD-'
         int bx1 = math.max(pv.o_idx, back)
         if h3_sh_show and rc.o_idx > bx1 and not na(pv.h) and not na(pv.l)
             f_idx_box(bx1, pv.h, rc.o_idx, pv.l, color.new(color.white, 100), pv.c > pv.o ? h3_pd_bull : h3_pd_bear)
