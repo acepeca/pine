@@ -133,7 +133,7 @@ op_do_col = input.color(#636363, '', inline = 'op2', group = gH3)
 op_do_show = input.bool(true, 'DO', inline = 'op2', group = gH3, tooltip = 'Daily Open and Weekly Open lines, each with its own colour and toggle (Weekly Open off by default).')
 op_wo_col = input.color(#636363, '', inline = 'op2', group = gH3)
 op_wo_show = input.bool(false, 'WO', inline = 'op2', group = gH3)
-b1_show = input.bool(true, '-1D Bias Level', inline = 'b1', group = gH3, tooltip = 'Level dari candle sebelum PD (-1D; Weekly: -1W) yang membentuk bias kemarin: Exp = level yang ditembus close kemarin, Rev = level yang disapu lalu close kembali ke dalam. Hanya muncul bila Bias Engine memberi arah (tidak pada Inside / Outside / Range). Garis dan label seperti Session Levels (gaya Unswept / Swept Lines dan Width dari grup LIQUIDITY): belum tersapu = dari bar high / low sampai 10 bar setelah bar terakhir, nama di kanan; tersapu = berhenti di bar penyapu, nama di awal garis (di atas high / di bawah low). Butuh Bias Engine aktif.')
+b1_show = input.bool(true, '-1D Bias Level', inline = 'b1', group = gH3, tooltip = 'Level dari candle sebelum PD (-1D; Weekly: -1W) yang membentuk bias kemarin: Exp = level yang ditembus close kemarin, Rev = level yang disapu lalu close kembali ke dalam. Hanya muncul bila Bias Engine memberi arah (tidak pada Inside / Outside / Range). Garis dan label seperti Session Levels (garis selalu solid, Width dari grup LIQUIDITY): belum tersapu = dari bar high / low sampai 10 bar setelah bar terakhir, nama di kanan; tersapu = berhenti di bar penyapu, nama di awal garis (di atas high / di bawah low). Butuh Bias Engine aktif.')
 b1_ln_col = input.color(#7e57c2, 'Lines', inline = 'b1', group = gH3)
 b1_lb_col = input.color(#7e57c2, 'Labels', inline = 'b1', group = gH3)
 
@@ -2288,7 +2288,7 @@ f_draw_h3() =>
             int x2 = swept ? sw : bar_index + 10
             string nm1 = (h3_tf_in == 'Weekly' ? '-1W ' : '-1D ') + (b1_up ? 'H' : 'L')
             if x2 > b1_x
-                bin.bin_ln.push(line.new(x1 = b1_x, y1 = b1_px, x2 = x2, y2 = b1_px, xloc = xloc.bar_index, color = b1_ln_col, style = swept ? sl_sw_st : sl_un_st, width = sl_width))
+                bin.bin_ln.push(line.new(x1 = b1_x, y1 = b1_px, x2 = x2, y2 = b1_px, xloc = xloc.bar_index, color = b1_ln_col, style = line.style_solid, width = sl_width))
                 bin.bin_lbl.push(label.new(x = swept ? b1_x : x2, y = b1_px, text = nm1, xloc = xloc.bar_index, style = swept ? (b1_up ? label.style_label_down : label.style_label_up) : label.style_label_left, color = color.new(color.white, 100), textcolor = b1_lb_col, size = size.tiny, text_font_family = global_font_family))
     0
 //==============================================================================

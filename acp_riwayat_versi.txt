@@ -4,6 +4,7 @@ Urutan: terbaru di atas. Huruf setelah nomor versi = urutan revisi (a, b, c ... 
 
 === Mark IV, Mark III, Mark II bj-bp ===
 [Mark IV bu] Checklist: baris kedua = jenis C2 (C2+ / biasa, arah, hitam / biru).
+[Mark IV bz] -1D: garis selalu solid (juga setelah tersapu).
 [Mark IV by] -1D: garis dan label seperti Session Levels (tersapu = berhenti di bar penyapu, nama di awal garis), warna Lines / Labels sendiri.
 [Mark IV bx] -1D Bias Level: level candle sebelum PD yang membentuk bias kemarin (Exp = ditembus, Rev = disapu), label -1D H / -1D L, hanya saat ada bias.
 [Mark IV bw] Checklist SOP dan O Line dihapus (dicek manual). Kode kembali ke IV br.
