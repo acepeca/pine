@@ -33,6 +33,7 @@ gCand = "HTF CANDLES"
 gH3 = "PREVIOUS HTF LEVELS (PDH / PDL / PDEQ)"
 gSetup = "SETUP CUSTOMISATION (HTF 1)"
 gLiq = "LIQUIDITY"
+gWarn = "PERINGATAN ENTRY"
 gTable = "INFO TABLE"
 gCorr = "ASSET CORRELATION"
 gSMTd = "SMT DETECTION"
@@ -176,6 +177,13 @@ bool psp_pane = psp_where == 'Pane' or psp_where == 'Both'
 psp_color = input.color(color.rgb(0, 0, 0), 'Text Color', inline = 'psp_txt', group = gPSP)
 string psp_sym_txt = '◌'  // simbol PSP: lingkaran putus-putus (seperti gambar GxT), di bawah low candle
 psp_size_in = input.string('Tiny', 'Text Size', options = ['Tiny', 'Small', 'Normal', 'Large'], inline = 'psp_txt', group = gPSP)
+
+// PERINGATAN ENTRY  tabel pengingat + hitung mundur close candle 1H / 4H
+pw_show = input.bool(true, 'Peringatan Entry', inline = 'pw1', group = gWarn, tooltip = 'Tabel pengingat di chart (latar merah) dengan pesan sendiri, plus hitung mundur sampai candle 1H dan 4H close (jj:mm:dd).')
+pw_pos_in = input.string('Kanan atas', '', options = ['Kanan atas', 'Kanan bawah', 'Kiri atas', 'Kiri bawah'], inline = 'pw1', group = gWarn)
+pw_msg = input.string('Belum close = belum ada setup.\nTrade terlewat = 0, entry salah = −1R.\nTunggu alert close.', 'Pesan', group = gWarn)
+pw_size_in = input.string('Normal', 'Ukuran teks', options = ['Kecil', 'Normal', 'Besar'], inline = 'pw2', group = gWarn)
+pw_cd = input.bool(true, 'Hitung mundur 1H / 4H', inline = 'pw2', group = gWarn)
 
 // INFO TABLE
 sb_show = input.bool(true, 'Show Status Bar', inline = 'sb1', group = gTable, tooltip = 'One line of text, segments split by | : the chart symbol and the active SMT symbols, then the model (chart timeframe - HTF1). ')
@@ -2338,6 +2346,20 @@ if barstate.islast
         bool join = k + 1 < segs.size() and str.startswith(segs.get(k + 1), '(manip')
         string tx = k < segs.size() ? segs.get(k) + (k < segs.size() - 1 and not join ? '  |' : '') : ''
         table.cell(sb_tbl, k, 0, tx, text_color = k < scol.size() ? scol.get(k) : sb_col, text_size = sb_size, text_font_family = font.family_monospace, bgcolor = na)
+// PERINGATAN ENTRY: tabel pengingat + hitung mundur close candle 1H / 4H
+f_pw_fmt(int ms) =>
+    float sec = math.max(ms, 0) / 1000
+    int hh = math.floor(sec / 3600)
+    int mm = math.floor((sec % 3600) / 60)
+    int ss = math.floor(sec % 60)
+    str.tostring(hh) + ':' + str.tostring(mm, '00') + ':' + str.tostring(ss, '00')
+var table pw_tbl = pw_show ? table.new(pw_pos_in == 'Kanan atas' ? position.top_right : pw_pos_in == 'Kanan bawah' ? position.bottom_right : pw_pos_in == 'Kiri atas' ? position.top_left : position.bottom_left, 1, 3, bgcolor = color.new(color.red, 80), frame_color = color.red, frame_width = 1, border_width = 4) : na
+if pw_show and barstate.islast
+    string pw_sz = pw_size_in == 'Kecil' ? size.small : pw_size_in == 'Besar' ? size.large : size.normal
+    table.cell(pw_tbl, 0, 0, '⚠ ' + pw_msg, text_color = color.white, text_size = pw_sz, text_halign = text.align_left)
+    if pw_cd
+        table.cell(pw_tbl, 0, 1, '1H close dalam ' + f_pw_fmt(time_close('60') - timenow), text_color = color.white, text_size = pw_sz, text_halign = text.align_left)
+        table.cell(pw_tbl, 0, 2, '4H close dalam ' + f_pw_fmt(time_close('240') - timenow), text_color = color.white, text_size = pw_sz, text_halign = text.align_left)
 //----------------
 // --AKHIR SKRIP
 //----------------
