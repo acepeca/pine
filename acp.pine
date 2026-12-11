@@ -133,7 +133,7 @@ op_do_col = input.color(#636363, '', inline = 'op2', group = gH3)
 op_do_show = input.bool(true, 'DO', inline = 'op2', group = gH3, tooltip = 'Daily Open and Weekly Open lines, each with its own colour and toggle (Weekly Open off by default).')
 op_wo_col = input.color(#636363, '', inline = 'op2', group = gH3)
 op_wo_show = input.bool(false, 'WO', inline = 'op2', group = gH3)
-b1_show = input.bool(true, '-1D Bias Level', inline = 'b1', group = gH3, tooltip = 'Level dari candle sebelum PD (-1D; Weekly: -1W) yang membentuk bias kemarin: Exp = level yang ditembus close kemarin, Rev = level yang disapu lalu close kembali ke dalam. Hanya muncul bila Bias Engine memberi arah (tidak pada Inside / Outside / Range). Garis dan label seperti Session Levels (garis selalu solid, Width dari grup LIQUIDITY): belum tersapu = dari bar high / low sampai 10 bar setelah bar terakhir, nama di kanan; tersapu = berhenti di bar penyapu, nama di awal garis (di atas high / di bawah low). Butuh Bias Engine aktif.')
+b1_show = input.bool(true, '-1D Bias Level', inline = 'b1', group = gH3, tooltip = 'Level dari candle sebelum PD (-1D; Weekly: -1W) yang membentuk bias kemarin: Exp = level yang ditembus close kemarin, Rev = level yang disapu lalu close kembali ke dalam. Muncul bila Bias Engine memberi arah, dan juga pada Range (sapuan yang close kembali ke dalam tanpa melewati open -1D: level yang disapu); tidak pada Inside / Outside / Exp?. Garis dan label seperti Session Levels (garis selalu solid, Width dari grup LIQUIDITY): belum tersapu = dari bar high / low sampai 10 bar setelah bar terakhir, nama di kanan; tersapu = berhenti di bar penyapu, nama di awal garis (di atas high / di bawah low). Butuh Bias Engine aktif.')
 b1_ln_col = input.color(#7e57c2, 'Lines', inline = 'b1', group = gH3)
 b1_lb_col = input.color(#7e57c2, 'Labels', inline = 'b1', group = gH3)
 
@@ -583,8 +583,10 @@ if bias_show and htf_3_candles.size() > 2
             bias_lean := bias_dir
             bias_dir := 0
             bias_why := 'Exp? (' + (bias_lean > 0 ? '↑' : '↓') + ')'
-    if bias_dir != 0  // level -1D pembentuk bias
-        bool b1_hi = bias_why == 'Exp' ? bias_dir > 0 : bias_dir < 0  // Rev / FTD: sisi yang disapu / gagal dicapai
+    bool b1_rng = str.startswith(bias_why, 'Range')  // Rev lemah (Range) tetap digambar: sisi yang disapu
+    if bias_dir != 0 or b1_rng  // level -1D pembentuk bias
+        int b1_d = bias_dir != 0 ? bias_dir : bias_lean
+        bool b1_hi = bias_why == 'Exp' ? b1_d > 0 : b1_d < 0  // Rev / Range / FTD: sisi yang disapu / gagal dicapai
         b1_px := b1_hi ? bcp.h : bcp.l
         b1_x := b1_hi ? bcp.h_idx : bcp.l_idx
         b1_up := b1_hi
