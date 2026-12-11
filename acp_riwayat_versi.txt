@@ -3,6 +3,7 @@ File indikator: acp.pine
 Urutan: terbaru di atas. Huruf setelah nomor versi = urutan revisi (a, b, c ... z, aa, ab).
 
 === Mark IV, Mark III, Mark II bj-bp ===
+[Mark IV bp] Gap before EQ dihapus lagi (kembali ke IV bn).
 [Mark IV bo] Gap before EQ (Mang Bob): satu garis di tepi FVG chart searah di kaki C2 sebelum EQ C2 (label G) sampai akhir C3; hilang bila gap terisi atau candle chart close melewati EQ.
 [Mark IV bn] SMT disederhanakan (replay C2+ + CISD): C2s, 2 Stage SMT-PSP, tag PSP di C2 dan opsi Candle SMT Lookback (kini 1) dihapus. Yang tersisa: SMT di C2 (garis SMT) dan SMT Fill.
 [Mark IV bm] Open Lines: toggle dan warna sendiri untuk DO dan WO (WO default Off).
