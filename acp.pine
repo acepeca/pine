@@ -108,6 +108,8 @@ fm_ez_bear = input.color(color.new(#000000, 96), 'Bearish', inline = 'EZ', group
 fm_ez_show = input.bool(true, 'Entry Zone (T-Spot)', tooltip = 'FM T-Spot for C3 and C4 of the valid setups that use a Display Cap slot (none for void / xC2). EQ zone = candle open <-> EQ (C3: the C2 EQ = middle of the sweep wick when the wick is bigger than the body, else the full C2 range; C4: the full C3 range); valid only when the EQ is below the open (bullish) / above it (bearish). CISD zone = CISD level <-> CISD 50% (mid of the bodies from the CISD candle to the C2 extreme). Overlap -> from the open to the far edge of the overlap, else the EQ zone. Grows with the running candle, stops at its end; the C4 box is removed on xC4.', inline = 'EZ', group = gSetup)
 fm_ic_show = input.bool(true, 'IC-CISD', tooltip = 'FM IC-CISD: same-side CISDs after the main CISD body break, through the end of C4 (stops on xC2, void, xC4). Starts on the next opposite candle (level = its open, re-traced on every new extreme like the main CISD); confirmed by a close through the level after the extreme bar when a 3-candle swing exists in that run. Line from the start candle to the confirm bar (CISD colours / width), dot on the swing. Grey once a wick trades beyond the dot. Drawn for the setups whose CISD is shown. A new IC-CISD after a T-Spot touch makes that T-Spot CONFIRMED.', inline = 'IC', group = gSetup)
 fm_ic_dot_input = input.string('Tiny', 'Dot', options = ['Tiny', 'Small', 'Normal', 'Large'], inline = 'IC', group = gSetup)
+gap_col = input.color(#ff9800, '', inline = 'GAP', group = gSetup)
+gap_show = input.bool(true, 'Gap before EQ', inline = 'GAP', group = gSetup, tooltip = 'For the valid setups that use a Display Cap slot, once C2 has closed: the nearest chart-timeframe FVG in the setup direction that formed in C2 after the C2 extreme, wholly on the price side of the C2 EQ (buy: above it) and not yet filled when C2 closed. One line at its near edge (buy: gap top) from the gap to the end of C3, label G. Gone when the gap is filled or a chart candle closes beyond the C2 EQ (setup failing). No line = no gap before EQ (weaker setup). Replay 4H XAU, 15m chart: gap -> 73% never reach the EQ, C3 expands 75% (no gap 51%). EQ closed through -> C2 holds only 30-33%.')
 stop_col = input.color(#F23645, '', inline = 'SL', group = gSetup)
 stop_show = input.bool(true, 'SL Line', inline = 'SL', group = gSetup, tooltip = 'Stop loss point of the valid setups that use a Display Cap slot (C2 has closed): the protected swing = the C2 extreme. Dotted line from the C2 extreme bar to the end of C4 (to 6 bars past the last bar while the setup runs), label SL at the end. Gone with the setup when C2 is taken (failed setup).')
 
@@ -693,6 +695,9 @@ type FmSetup
     float smt2_y2
     string smt2_sym = ''
     float c1_open  // open C1 (syarat C2⁺)
+    float gap_top  // gap sebelum EQ: FVG chart searah di kaki C2 (setelah extreme), di antara EQ C2 dan harga
+    float gap_bot
+    int gap_x                // bar tengah FVG
     bool cisd_in_c2 = true  // CISD sudah terpicu saat C2 close (TLM C2 reversal); false = CISD baru di C3
 
 type FmSet
@@ -876,6 +881,33 @@ FmTrackSide(FmSet cs, FmSetup setup, bool bull, bool on_htf_open) =>
     out
 
 // Close HTF dari setup live, sebelum candle baru ditambahkan. Mengembalikan false bila setup live berakhir di sini.
+// Gap sebelum EQ (Mang Bob): saat C2 close, FVG timeframe chart searah setup yang terbentuk di C2 setelah extreme,
+// seluruhnya di sisi harga dari EQ C2 (buy: di atas EQ) dan belum terisi penuh sampai C2 close. Disimpan yang terdekat ke harga.
+FmSetGap(FmSetup s) =>
+    if not na(s.extreme_bar_idx) and not na(s.c2_mid)
+        bool bull = s.is_bullish
+        int i0 = s.extreme_bar_idx + 2
+        int i1 = bar_index - 1
+        if i1 >= i0 and bar_index - i0 <= 500
+            for i = i0 to i1
+                int off = bar_index - i
+                bool is_g = bull ? low[off] > high[off + 2] : high[off] < low[off + 2]
+                float top = bull ? low[off] : low[off + 2]
+                float bot = bull ? high[off + 2] : high[off]
+                if is_g and (bull ? bot > s.c2_mid : top < s.c2_mid)
+                    bool filled = false
+                    if i + 1 <= i1
+                        for k = i + 1 to i1
+                            int ko = bar_index - k
+                            if bull ? low[ko] < bot : high[ko] > top
+                                filled := true
+                                break
+                    if not filled and (na(s.gap_top) or (bull ? top > s.gap_top : bot < s.gap_bot))
+                        s.gap_top := top
+                        s.gap_bot := bot
+                        s.gap_x := i - 1
+    s
+
 FmCloseSide(FmSet cs, FmSetup setup, bool bull) =>
     bool keep = true
     if setup.sweep_bar_idx != bar_index
@@ -898,6 +930,7 @@ FmCloseSide(FmSet cs, FmSetup setup, bool bull) =>
                 setup.c2_l := c2c.l
                 setup.c3_open := open
                 FmSetTSpot3(setup)
+                FmSetGap(setup)
             else
                 keep := false
         else if setup.htf_count >= 2
@@ -1901,6 +1934,26 @@ f_draw_sl_pt() =>  // titik SL = extreme C2 (protected swing) dari setup valid d
                     bin.bin_ln.push(line.new(x1 = sl.extreme_bar_idx, y1 = sl.c2_extreme, x2 = x2, y2 = sl.c2_extreme, xloc = xloc.bar_index, color = stop_col, style = line.style_dotted, width = 1))
                     bin.bin_lbl.push(label.new(x = x2, y = sl.c2_extreme, text = 'SL', xloc = xloc.bar_index, style = label.style_label_left, color = color.new(color.white, 100), textcolor = stop_col, size = size.tiny, text_font_family = global_font_family))
     0
+f_draw_gap() =>  // garis gap sebelum EQ
+    if gap_show and cisd_show and fm_valid
+        for sl in f_fm_slots()
+            if sl.is_post_c2 and not sl.is_invalid and not sl.is_void and na(sl.c2_brk_idx) and not na(sl.gap_top) and not na(sl.c3_o_idx) and not na(sl.gap_x) and sl.gap_x >= bar_index - 4900
+                bool bull = sl.is_bullish
+                float lv = bull ? sl.gap_top : sl.gap_bot
+                int xe = na(sl.c4_o_idx) ? bar_index + 1 : sl.c4_o_idx
+                int b_end = na(sl.c4_o_idx) ? bar_index : sl.c4_o_idx - 1
+                bool dead = false
+                if b_end >= sl.c3_o_idx
+                    for b = sl.c3_o_idx to b_end
+                        int off = bar_index - b
+                        if off <= 4900 and (bull ? (low[off] < sl.gap_bot or close[off] < sl.c2_mid) : (high[off] > sl.gap_top or close[off] > sl.c2_mid))
+                            dead := true
+                            break
+                if not dead and xe > sl.gap_x
+                    color gc = bias_filter == 'Dim' and f_bias_against(sl) ? color.new(color.gray, 50) : gap_col
+                    bin.bin_ln.push(line.new(x1 = sl.gap_x, y1 = lv, x2 = xe, y2 = lv, xloc = xloc.bar_index, color = gc, style = line.style_solid, width = 1))
+                    bin.bin_lbl.push(label.new(x = xe, y = lv, text = 'G', xloc = xloc.bar_index, style = label.style_label_left, color = color.new(color.white, 100), textcolor = gc, size = size.tiny, text_font_family = global_font_family))
+    0
 f_c2_mark(FmSetup sl) =>  // ⁺ = C2 close searah setup dan melewati open C1 (² dan ˢ dihapus)
     bool strong = sl.is_post_c2 and not na(sl.c2_close) and not na(sl.c2_open) and not na(sl.c1_open) and (sl.is_bullish ? sl.c2_close > sl.c2_open and sl.c2_close > sl.c1_open : sl.c2_close < sl.c2_open and sl.c2_close < sl.c1_open)  // C2⁺: body C2 searah setup dan close melewati open C1
     strong ? '⁺' : ''
@@ -2285,6 +2338,7 @@ if barstate.islast
     f_fm_draw_tspot()  // [FM] T-Spot C3 / C4 (chart)
     f_fm_draw_labels()  // [FM] Label C1-C4 (chart)
     f_draw_sl_pt()  // titik SL
+    f_draw_gap()  // gap sebelum EQ
     f_fm_draw_eq()  // [FM] Previous EQ (chart)
     f_draw_smt()  // SMT (chart)
     float shared_htf_label_top = na
