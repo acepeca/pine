@@ -33,7 +33,6 @@ gCand = "HTF CANDLES"
 gH3 = "PREVIOUS HTF LEVELS (PDH / PDL / PDEQ)"
 gSetup = "SETUP CUSTOMISATION (HTF 1)"
 gLiq = "LIQUIDITY"
-gChk = "CHECKLIST SOP"
 gTable = "INFO TABLE"
 gCorr = "ASSET CORRELATION"
 gSMTd = "SMT DETECTION"
@@ -110,8 +109,6 @@ fm_ez_show = input.bool(true, 'Entry Zone (T-Spot)', tooltip = 'FM T-Spot for C3
 fm_ic_show = input.bool(true, 'IC-CISD', tooltip = 'FM IC-CISD: same-side CISDs after the main CISD body break, through the end of C4 (stops on xC2, void, xC4). Starts on the next opposite candle (level = its open, re-traced on every new extreme like the main CISD); confirmed by a close through the level after the extreme bar when a 3-candle swing exists in that run. Line from the start candle to the confirm bar (CISD colours / width), dot on the swing. Grey once a wick trades beyond the dot. Drawn for the setups whose CISD is shown. A new IC-CISD after a T-Spot touch makes that T-Spot CONFIRMED.', inline = 'IC', group = gSetup)
 fm_ic_dot_input = input.string('Tiny', 'Dot', options = ['Tiny', 'Small', 'Normal', 'Large'], inline = 'IC', group = gSetup)
 stop_col = input.color(#F23645, '', inline = 'SL', group = gSetup)
-o_col = input.color(#FF9800, '', inline = 'OL', group = gSetup)
-o_show = input.bool(true, 'O Line (Bob C3)', inline = 'OL', group = gSetup, tooltip = 'Bob C3 model: protection = the latest 3-candle swing (chart TF) that formed after the C2 extreme and before C3 opened (bearish: swing high, bullish: swing low). Line from the swing to the end of C3, label O. Trigger idea: C3 sweeps O without a close beyond EQ C2, then CISD on the LTF = entry, stop at the sweep extreme. Use on 15m for 4H, 5m for 1H. Same setups as the SL Line.')
 stop_show = input.bool(true, 'SL Line', inline = 'SL', group = gSetup, tooltip = 'Stop loss point of the valid setups that use a Display Cap slot (C2 has closed): the protected swing = the C2 extreme. Dotted line from the C2 extreme bar to the end of C4 (to 6 bars past the last bar while the setup runs), label SL at the end. Gone with the setup when C2 is taken (failed setup).')
 
 // BIAS & SEQUENCE (SOP)
@@ -179,12 +176,6 @@ bool psp_pane = psp_where == 'Pane' or psp_where == 'Both'
 psp_color = input.color(color.rgb(0, 0, 0), 'Text Color', inline = 'psp_txt', group = gPSP)
 string psp_sym_txt = '◌'  // simbol PSP: lingkaran putus-putus (seperti gambar GxT), di bawah low candle
 psp_size_in = input.string('Tiny', 'Text Size', options = ['Tiny', 'Small', 'Normal', 'Large'], inline = 'psp_txt', group = gPSP)
-
-// CHECKLIST SOP
-ck_show = input.bool(true, 'Checklist SOP', inline = 'ck1', group = gChk, tooltip = 'Tabel checklist SOP, tiga baris: bias Daily, jenis C2 terbaru yang sudah close (C2⁺ / biasa, arah, hitam = CISD di C2 / biru = CISD di C3, lawan bias), jam entry (WIB). ✔ = sesuai SOP (C2⁺ hitam searah bias), ⚠ = sebagian, ✖ = tidak.')
-ck_pos_in = input.string('Top Right', '', options = ['Top Left', 'Top Center', 'Top Right', 'Bottom Left', 'Bottom Center', 'Bottom Right'], inline = 'ck1', group = gChk)
-ck_size_in = input.string('Small', 'Text', options = ['Tiny', 'Small', 'Normal'], inline = 'ck2', group = gChk)
-ck_col = input.color(#000000, '', inline = 'ck2', group = gChk)
 
 // INFO TABLE
 sb_show = input.bool(true, 'Show Status Bar', inline = 'sb1', group = gTable, tooltip = 'One line of text, segments split by | : the chart symbol and the active SMT symbols, then the model (chart timeframe - HTF1). ')
@@ -1910,30 +1901,6 @@ f_draw_sl_pt() =>  // titik SL = extreme C2 (protected swing) dari setup valid d
                     bin.bin_ln.push(line.new(x1 = sl.extreme_bar_idx, y1 = sl.c2_extreme, x2 = x2, y2 = sl.c2_extreme, xloc = xloc.bar_index, color = stop_col, style = line.style_dotted, width = 1))
                     bin.bin_lbl.push(label.new(x = x2, y = sl.c2_extreme, text = 'SL', xloc = xloc.bar_index, style = label.style_label_left, color = color.new(color.white, 100), textcolor = stop_col, size = size.tiny, text_font_family = global_font_family))
     0
-f_draw_o_pt() =>  // O = swing terdekat (protection) model C3 Bob
-    if o_show and cisd_show and fm_valid
-        for sl in f_fm_slots()
-            if sl.is_post_c2 and not sl.is_invalid and not sl.is_void and na(sl.c2_brk_idx) and not na(sl.extreme_bar_idx) and not na(sl.c3_o_idx)
-                int a = math.max(sl.extreme_bar_idx + 1, bar_index - 500, 1)
-                int b = sl.c3_o_idx - 2
-                float o_px = na
-                int o_idx = na
-                if b >= a
-                    for m = a to b
-                        int off = bar_index - m
-                        if sl.is_bullish
-                            if low[off] <= low[off + 1] and low[off] <= low[off - 1]
-                                o_px := low[off]
-                                o_idx := m
-                        else
-                            if high[off] >= high[off + 1] and high[off] >= high[off - 1]
-                                o_px := high[off]
-                                o_idx := m
-                if not na(o_px)
-                    int x2 = na(sl.c4_o_idx) ? bar_index + 6 : sl.c4_o_idx
-                    bin.bin_ln.push(line.new(x1 = o_idx, y1 = o_px, x2 = x2, y2 = o_px, xloc = xloc.bar_index, color = o_col, style = line.style_solid, width = 1))
-                    bin.bin_lbl.push(label.new(x = x2, y = o_px, text = 'O', xloc = xloc.bar_index, style = label.style_label_left, color = color.new(color.white, 100), textcolor = o_col, size = size.tiny, text_font_family = global_font_family))
-    0
 f_c2_mark(FmSetup sl) =>  // ⁺ = C2 close searah setup dan melewati open C1 (² dan ˢ dihapus)
     bool strong = sl.is_post_c2 and not na(sl.c2_close) and not na(sl.c2_open) and not na(sl.c1_open) and (sl.is_bullish ? sl.c2_close > sl.c2_open and sl.c2_close > sl.c1_open : sl.c2_close < sl.c2_open and sl.c2_close < sl.c1_open)  // C2⁺: body C2 searah setup dan close melewati open C1
     strong ? '⁺' : ''
@@ -2318,7 +2285,6 @@ if barstate.islast
     f_fm_draw_tspot()  // [FM] T-Spot C3 / C4 (chart)
     f_fm_draw_labels()  // [FM] Label C1-C4 (chart)
     f_draw_sl_pt()  // titik SL
-    f_draw_o_pt()  // garis O
     f_fm_draw_eq()  // [FM] Previous EQ (chart)
     f_draw_smt()  // SMT (chart)
     float shared_htf_label_top = na
@@ -2372,47 +2338,6 @@ if barstate.islast
         bool join = k + 1 < segs.size() and str.startswith(segs.get(k + 1), '(manip')
         string tx = k < segs.size() ? segs.get(k) + (k < segs.size() - 1 and not join ? '  |' : '') : ''
         table.cell(sb_tbl, k, 0, tx, text_color = k < scol.size() ? scol.get(k) : sb_col, text_size = sb_size, text_font_family = font.family_monospace, bgcolor = na)
-// CHECKLIST SOP: bias, jenis C2, jam
-var table ck_tbl = ck_show ? table.new(ck_pos_in == 'Top Left' ? position.top_left : ck_pos_in == 'Top Center' ? position.top_center : ck_pos_in == 'Bottom Left' ? position.bottom_left : ck_pos_in == 'Bottom Center' ? position.bottom_center : ck_pos_in == 'Bottom Right' ? position.bottom_right : position.top_right, 2, 3, bgcolor = na, frame_width = 0, border_width = 1) : na
-if ck_show and barstate.islast
-    string ck_sz = ck_size_in == 'Tiny' ? size.tiny : ck_size_in == 'Normal' ? size.normal : size.small
-    color c_ok = #089981
-    color c_no = #F23645
-    color c_wa = #ff9800
-    // 1. Bias Daily
-    bool b_neutral = bias_dir == 0 or not bias_live
-    string i1 = b_neutral ? '⚠' : '✔'
-    color k1 = b_neutral ? c_wa : c_ok
-    string t1 = 'Bias ' + (bias_dir > 0 ? '↑ ' : bias_dir < 0 ? '↓ ' : '') + bias_why + (bias_dir != 0 and not bias_live ? ' (x)' : '') + (b_neutral ? ': netral' : '')
-    // 2. Jenis C2 terbaru yang sudah close (setup terbaru di slot)
-    FmSetup su = na
-    for sl in f_fm_slots()
-        if sl.is_post_c2 and not sl.is_invalid and not sl.is_void and na(sl.c2_brk_idx)
-            su := sl
-            break
-    string i2 = '–'
-    color k2 = c_wa
-    string t2 = 'C2: belum ada yang close'
-    if not na(su)
-        bool plus = f_c2_mark(su) == '⁺'
-        bool agn = f_bias_against(su)
-        bool ok2 = plus and su.cisd_in_c2 and not agn
-        i2 := ok2 ? '✔' : plus or su.cisd_in_c2 ? '⚠' : '✖'
-        k2 := ok2 ? c_ok : plus or su.cisd_in_c2 ? c_wa : c_no
-        t2 := 'C2' + (plus ? '⁺' : ' biasa') + (su.is_bullish ? ' ↑' : ' ↓') + (su.cisd_in_c2 ? ' hitam (CISD di C2)' : ' biru (CISD di C3)') + (agn ? ', lawan bias' : '')
-    // 3. Jam (jendela SOP dalam jam New York; WIB ikut bergeser saat DST)
-    int t_ny = hour(timenow, 'America/New_York') * 60 + minute(timenow, 'America/New_York')
-    bool j_ok = (t_ny >= 510 and t_ny < 660) or (t_ny >= 1200 and t_ny < 1320)
-    bool j_no = (t_ny >= 480 and t_ny < 510) or (t_ny >= 720 and t_ny < 960)
-    string i3 = j_ok ? '✔' : j_no ? '✖' : '⚠'
-    color k3 = j_ok ? c_ok : j_no ? c_no : c_wa
-    string t3 = 'Jam ' + str.format_time(timenow, 'HH:mm', 'Asia/Jakarta') + ' WIB' + (j_ok ? ': entry' : j_no ? ': hindari' : ': di luar jendela')
-    array<string> ic = array.from(i1, i2, i3)
-    array<color> icc = array.from(k1, k2, k3)
-    array<string> tx = array.from(t1, t2, t3)
-    for k = 0 to 2
-        table.cell(ck_tbl, 0, k, ic.get(k), text_color = icc.get(k), text_size = ck_sz, text_font_family = font.family_monospace, bgcolor = na)
-        table.cell(ck_tbl, 1, k, tx.get(k), text_color = ck_col, text_size = ck_sz, text_halign = text.align_left, text_font_family = font.family_monospace, bgcolor = na)
 //----------------
 // --AKHIR SKRIP
 //----------------
