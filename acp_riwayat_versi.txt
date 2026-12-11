@@ -4,6 +4,7 @@ Urutan: terbaru di atas. Huruf setelah nomor versi = urutan revisi (a, b, c ... 
 
 === Mark IV, Mark III, Mark II bj-bp ===
 [Mark IV bu] Checklist: baris kedua = jenis C2 (C2+ / biasa, arah, hitam / biru).
+[Mark IV cd] FTD dihapus dari Bias Engine (Exp? tetap).
 [Mark IV cc] -1D yang disapu lalu gagal di-close-i (Rev / Range): warna sendiri, merah = high disapu, biru = low disapu.
 [Mark IV cb] -1D juga digambar pada hari Range (sapuan tanpa close melewati open -1D): level yang disapu, bias tetap netral.
 [Mark IV ca] Bias Engine: FTD (Inside setelah hari berbias, close di separuh range berlawanan -> bias berbalik) dan Exp? (Exp yang menyapu swing point Daily lama lalu close kembali -> netral).

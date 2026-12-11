@@ -112,7 +112,7 @@ stop_col = input.color(#F23645, '', inline = 'SL', group = gSetup)
 stop_show = input.bool(true, 'SL Line', inline = 'SL', group = gSetup, tooltip = 'Stop loss point of the valid setups that use a Display Cap slot (C2 has closed): the protected swing = the C2 extreme. Dotted line from the C2 extreme bar to the end of C4 (to 6 bars past the last bar while the setup runs), label SL at the end. Gone with the setup when C2 is taken (failed setup).')
 
 // BIAS & SEQUENCE (SOP)
-bias_show = input.bool(true, 'Bias Engine', inline = 'bias', group = gBias, tooltip = 'Daily bias from the previous candle of PREVIOUS HTF LEVELS (Timeframe = Daily: the PD-H / PD-L day) against the one before (Gareth A -> B): close above its high = bullish expansion, close below its low = bearish expansion; high swept and closed back inside = bearish reversal, low swept and closed back inside = bullish reversal; inside or both sides swept = neutral. A reversal whose close has not passed the open of the candle before it (bullish: close below that open) is shown as a neutral Range day: Bias - Range (up / down) in grey, no filter (weaker and choppier: replay 2025-26 XAU smaller range and both sides taken more often; don\'t force a direction). The bias stays valid while the chart has not closed beyond the previous EQ against it (bullish: below PD-EQ). Shown in the status bar: Bias up / down / -, with (x) when the EQ check has failed. Mark IV ca (ICT Daily Bias): FTD = an Inside day after a day with a bias that closes in the opposite half of its range -> the bias flips (replay XAU 2025-26: 74%, n 27). Exp? = an Exp day that swept an older Daily swing point (3-candle pivot, unswept, beyond the day before) and closed back inside it -> neutral, grey (30% vs 69%, n 27). Needs PDH / PDL / PEQ or Shade on (PREVIOUS HTF LEVELS).')
+bias_show = input.bool(true, 'Bias Engine', inline = 'bias', group = gBias, tooltip = 'Daily bias from the previous candle of PREVIOUS HTF LEVELS (Timeframe = Daily: the PD-H / PD-L day) against the one before (Gareth A -> B): close above its high = bullish expansion, close below its low = bearish expansion; high swept and closed back inside = bearish reversal, low swept and closed back inside = bullish reversal; inside or both sides swept = neutral. A reversal whose close has not passed the open of the candle before it (bullish: close below that open) is shown as a neutral Range day: Bias - Range (up / down) in grey, no filter (weaker and choppier: replay 2025-26 XAU smaller range and both sides taken more often; don\'t force a direction). The bias stays valid while the chart has not closed beyond the previous EQ against it (bullish: below PD-EQ). Shown in the status bar: Bias up / down / -, with (x) when the EQ check has failed. Mark IV ca (ICT Daily Bias): Exp? = an Exp day that swept an older Daily swing point (3-candle pivot, unswept, beyond the day before) and closed back inside it -> neutral, grey (30% vs 69%, n 27). Needs PDH / PDL / PEQ or Shade on (PREVIOUS HTF LEVELS).')
 bias_filter = input.string('Dim', 'Filter', options = ['Off', 'Dim', 'Hide'], inline = 'bias', group = gBias, active = bias_show, tooltip = 'FM setups against a valid bias: Dim = grey C-labels and CISD line; Hide = left out of the Display Cap slots (not drawn). Off = no filter.')
 seq_show = input.bool(true, 'Sequence 4H', group = gBias, tooltip = 'Gareth 4H profile of the running 4H candle (chart below 4H), shown in the status bar with its New York open hour: Reversal = it swept the previous 4H high / low and is back inside (a C2 on 4H); Continuation = the previous 4H was an expansion (body >= half its range, close beyond the 4H before it) and this one holds above / below that candle\'s EQ; Aligned = the previous 4H expanded and this one retraces past its EQ (wait for a new swing); Inside = none. When the last closed 4H was a manipulation (it swept and closed back inside), the next 4H is expected to continue: "manip 02 -> cont 06". A reversal whose close has not passed the open of the 4H before it is shown as Range (▼ / ▲), in grey (weaker, choppy: replay 2025-26 XAU 47% vs 61% taking the level first); a manipulation whose close has not passed the open of the 4H before it reads "manip 02 -> range 06", in grey.')
 
@@ -136,7 +136,7 @@ op_wo_show = input.bool(false, 'WO', inline = 'op2', group = gH3)
 b1_show = input.bool(true, '-1D Bias Level', inline = 'b1', group = gH3, tooltip = 'Level dari candle sebelum PD (-1D; Weekly: -1W) yang membentuk bias kemarin: Exp = level yang ditembus close kemarin, Rev = level yang disapu lalu close kembali ke dalam. Muncul bila Bias Engine memberi arah, dan juga pada Range (sapuan yang close kembali ke dalam tanpa melewati open -1D: level yang disapu); tidak pada Inside / Outside / Exp?. Garis dan label seperti Session Levels (garis selalu solid, Width dari grup LIQUIDITY): belum tersapu = dari bar high / low sampai 10 bar setelah bar terakhir, nama di kanan; tersapu = berhenti di bar penyapu, nama di awal garis (di atas high / di bawah low). Butuh Bias Engine aktif.')
 b1_ln_col = input.color(#7e57c2, 'Lines', inline = 'b1', group = gH3)
 b1_lb_col = input.color(#7e57c2, 'Labels', inline = 'b1', group = gH3)
-b1_rdn_col = input.color(#F23645, 'Swept, close back: high', inline = 'b1r', group = gH3, tooltip = 'Warna garis dan label -1D bila level itu disapu kemarin tetapi kemarin gagal close melewatinya (Rev / Range): high yang disapu (bearish) dan low yang disapu (bullish). Exp dan FTD memakai warna Lines / Labels di atas.')
+b1_rdn_col = input.color(#F23645, 'Swept, close back: high', inline = 'b1r', group = gH3, tooltip = 'Warna garis dan label -1D bila level itu disapu kemarin tetapi kemarin gagal close melewatinya (Rev / Range): high yang disapu (bearish) dan low yang disapu (bullish). Exp memakai warna Lines / Labels di atas.')
 b1_rup_col = input.color(#2962ff, 'low', inline = 'b1r', group = gH3)
 
 // LIQUIDITY
@@ -494,39 +494,20 @@ htf_1_candles := f_update_htf_pane(htf_1_candles, htf1_cfg, htf_sweeps_tf_1_numb
 htf_2_candles := f_update_htf_pane(htf_2_candles, htf2_cfg, htf_sweeps_tf_2_number, htf2_runtime_on, false)
 htf3_runtime_on = actual_tf_3 == TF_7H ? bar_index > last_bar_index - math.min(perf_htf_runtime_bars, math.max(max_calc_bars, int(math.ceil((h3_total + 1) * TF_7H_SEC / tf_sec)))) : QTU.htfRuntimeOn(actual_tf_3, h3_total, tf_sec, perf_htf_runtime_bars, max_calc_bars, bar_index, last_bar_index)  // 7H seperti HTF1 / HTF2
 htf_3_candles := f_update_htf_pane(htf_3_candles, htf3_cfg, h3_total, htf3_runtime_on, false)
-// Riwayat candle HTF3 (Daily / Weekly) untuk FTD dan swing point: indeks 0 = berjalan, 1 = kemarin, 2 = -1D, ... (maks 60)
-var array<float> dq_o = array.new<float>()
+// Riwayat candle HTF3 (Daily / Weekly) untuk swing point (Exp?): indeks 0 = berjalan, 1 = kemarin, 2 = -1D, ... (maks 60)
 var array<float> dq_h = array.new<float>()
 var array<float> dq_l = array.new<float>()
-var array<float> dq_c = array.new<float>()
 bool dq_new = h3_tf_in == 'Weekly' ? timeframe.change('W') : timeframe.change('D')
 if bias_show and tf_sec < (h3_tf_in == 'Weekly' ? TF_SEC_W : TF_SEC_D)
-    if dq_new or dq_o.size() == 0
-        dq_o.unshift(open)
+    if dq_new or dq_h.size() == 0
         dq_h.unshift(high)
         dq_l.unshift(low)
-        dq_c.unshift(close)
-        while dq_o.size() > 60
-            dq_o.pop()
+        while dq_h.size() > 60
             dq_h.pop()
             dq_l.pop()
-            dq_c.pop()
     else
         dq_h.set(0, math.max(dq_h.get(0), high))
         dq_l.set(0, math.min(dq_l.get(0), low))
-        dq_c.set(0, close)
-// Arah bias candle y terhadap p (aturan Exp / Rev, Rev lemah = 0)
-f_bias_dir(float yh, float yl, float yc, float ph, float pl, float po) =>
-    int d = 0
-    if yc > ph
-        d := 1
-    else if yc < pl
-        d := -1
-    else if yh > ph and not (yl < pl)
-        d := yc < po ? -1 : 0
-    else if yl < pl and not (yh > ph)
-        d := yc > po ? 1 : 0
-    d
 // BIAS ENGINE: candle HTF3 kemarin (y) vs sebelumnya (p); berlaku selama belum close melewati EQ kemarin melawan bias
 int bias_dir = 0
 string bias_why = ''
@@ -560,14 +541,6 @@ if bias_show and htf_3_candles.size() > 2
         bias_lean := bias_dir  // Rev lemah = hari Range: netral (filter tidak aktif), arah condong di dalam kurung
         bias_dir := 0
         bias_why := 'Range (' + (bias_lean > 0 ? '↑' : '↓') + ')'
-    // FTD (failure to displace, ICT): hari Inside setelah hari berbias, close di separuh range yang berlawanan -> bias berbalik.
-    // Replay XAU Jan 2025 - Des 2026: target searah diambil duluan 74% (n 27).
-    if bias_why == 'Inside' and dq_h.size() > 3
-        int pb = f_bias_dir(dq_h.get(2), dq_l.get(2), dq_c.get(2), dq_h.get(3), dq_l.get(3), dq_o.get(3))
-        float ymid = (bcy.h + bcy.l) / 2.0
-        if pb != 0 and (pb > 0 ? bcy.c < ymid : bcy.c > ymid)
-            bias_dir := -pb
-            bias_why := 'FTD'
     // Exp yang menyapu swing point lama (pivot 3 candle, belum tersapu, di luar -1D) lalu close kembali di dalamnya -> netral.
     // Replay: Exp seperti ini hanya 30% (Exp biasa 69%, n 27).
     if bias_why == 'Exp' and dq_h.size() > 4
@@ -589,7 +562,7 @@ if bias_show and htf_3_candles.size() > 2
     bool b1_rng = str.startswith(bias_why, 'Range')  // Rev lemah (Range) tetap digambar: sisi yang disapu
     if bias_dir != 0 or b1_rng  // level -1D pembentuk bias
         int b1_d = bias_dir != 0 ? bias_dir : bias_lean
-        bool b1_hi = bias_why == 'Exp' ? b1_d > 0 : b1_d < 0  // Rev / Range / FTD: sisi yang disapu / gagal dicapai
+        bool b1_hi = bias_why == 'Exp' ? b1_d > 0 : b1_d < 0  // Rev / Range: sisi yang disapu
         b1_px := b1_hi ? bcp.h : bcp.l
         b1_x := b1_hi ? bcp.h_idx : bcp.l_idx
         b1_up := b1_hi
