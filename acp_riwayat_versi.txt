@@ -3,6 +3,7 @@ File indikator: acp.pine
 Urutan: terbaru di atas. Huruf setelah nomor versi = urutan revisi (a, b, c ... z, aa, ab).
 
 === Mark IV, Mark III, Mark II bj-bp ===
+[Mark IV br] Peringatan Entry dihapus lagi (kembali ke IV bp).
 [Mark IV bq] Peringatan Entry: tabel pengingat merah (pesan sendiri) + hitung mundur close candle 1H / 4H, grup PERINGATAN ENTRY.
 [Mark IV bp] Gap before EQ dihapus lagi (kembali ke IV bn).
 [Mark IV bo] Gap before EQ (Mang Bob): satu garis di tepi FVG chart searah di kaki C2 sebelum EQ C2 (label G) sampai akhir C3; hilang bila gap terisi atau candle chart close melewati EQ.
