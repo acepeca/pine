@@ -3,6 +3,7 @@ File indikator: acp.pine
 Urutan: terbaru di atas. Huruf setelah nomor versi = urutan revisi (a, b, c ... z, aa, ab).
 
 === Mark IV, Mark III, Mark II bj-bp ===
+[Mark IV bt] Checklist SOP disederhanakan: tiga baris (bias, C2+ + CISD close, jam).
 [Mark IV bs] Checklist SOP: tabel kecil di chart (bias, jam WIB, C2+ hitam, sisi discount/premium, target PD-EQ/PDH/PDL, close lewat EQ C2, hitung mundur close HTF1, pengingat manual).
 [Mark IV br] Peringatan Entry dihapus lagi (kembali ke IV bp).
 [Mark IV bq] Peringatan Entry: tabel pengingat merah (pesan sendiri) + hitung mundur close candle 1H / 4H, grup PERINGATAN ENTRY.

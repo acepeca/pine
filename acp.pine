@@ -179,7 +179,7 @@ string psp_sym_txt = '◌'  // simbol PSP: lingkaran putus-putus (seperti gambar
 psp_size_in = input.string('Tiny', 'Text Size', options = ['Tiny', 'Small', 'Normal', 'Large'], inline = 'psp_txt', group = gPSP)
 
 // CHECKLIST SOP
-ck_show = input.bool(true, 'Checklist SOP', inline = 'ck1', group = gChk, tooltip = 'Tabel checklist SOP. Otomatis: bias Daily, jam entry (WIB), setup terbaru di slot Display Cap (C2⁺ hitam, searah bias, extreme C2 di discount / premium kemarin), target (setup 1H: PD-EQ lalu PDH / PDL, 4H: PDH / PDL) masih di depan harga, close candle chart melewati EQ C2 (pakai chart 15m untuk setup 4H, 5m untuk 1H), hitung mundur close HTF1. Baris terakhir pengingat manual: berita, mental, batas loss. ✔ = sesuai SOP, ✖ = tidak, ⚠ = hati-hati.')
+ck_show = input.bool(true, 'Checklist SOP', inline = 'ck1', group = gChk, tooltip = 'Tabel checklist SOP, tiga baris: bias Daily, setup terbaru yang C2-nya sudah close (C2⁺ + CISD di dalam C2, searah bias), jam entry (WIB). ✔ = sesuai SOP, ✖ = tidak, ⚠ = hati-hati.')
 ck_pos_in = input.string('Top Right', '', options = ['Top Left', 'Top Center', 'Top Right', 'Bottom Left', 'Bottom Center', 'Bottom Right'], inline = 'ck1', group = gChk)
 ck_size_in = input.string('Small', 'Text', options = ['Tiny', 'Small', 'Normal'], inline = 'ck2', group = gChk)
 ck_col = input.color(#000000, '', inline = 'ck2', group = gChk)
@@ -2345,91 +2345,44 @@ if barstate.islast
         bool join = k + 1 < segs.size() and str.startswith(segs.get(k + 1), '(manip')
         string tx = k < segs.size() ? segs.get(k) + (k < segs.size() - 1 and not join ? '  |' : '') : ''
         table.cell(sb_tbl, k, 0, tx, text_color = k < scol.size() ? scol.get(k) : sb_col, text_size = sb_size, text_font_family = font.family_monospace, bgcolor = na)
-// CHECKLIST SOP
-f_ck_hms(int ms) =>
-    float sec = math.max(nz(ms), 0) / 1000
-    int hh = math.floor(sec / 3600)
-    int mm = math.floor((sec % 3600) / 60)
-    int ss = math.floor(sec % 60)
-    str.tostring(hh) + ':' + str.tostring(mm, '00') + ':' + str.tostring(ss, '00')
-var table ck_tbl = ck_show ? table.new(ck_pos_in == 'Top Left' ? position.top_left : ck_pos_in == 'Top Center' ? position.top_center : ck_pos_in == 'Bottom Left' ? position.bottom_left : ck_pos_in == 'Bottom Center' ? position.bottom_center : ck_pos_in == 'Bottom Right' ? position.bottom_right : position.top_right, 2, 8, bgcolor = na, frame_width = 0, border_width = 1) : na
+// CHECKLIST SOP: bias, C2⁺ + CISD, jam
+var table ck_tbl = ck_show ? table.new(ck_pos_in == 'Top Left' ? position.top_left : ck_pos_in == 'Top Center' ? position.top_center : ck_pos_in == 'Bottom Left' ? position.bottom_left : ck_pos_in == 'Bottom Center' ? position.bottom_center : ck_pos_in == 'Bottom Right' ? position.bottom_right : position.top_right, 2, 3, bgcolor = na, frame_width = 0, border_width = 1) : na
 if ck_show and barstate.islast
     string ck_sz = ck_size_in == 'Tiny' ? size.tiny : ck_size_in == 'Normal' ? size.normal : size.small
     color c_ok = #089981
     color c_no = #F23645
     color c_wa = #ff9800
-    array<string> ic = array.new<string>()
-    array<color> icc = array.new<color>()
-    array<string> tx = array.new<string>()
     // 1. Bias Daily
     bool b_neutral = bias_dir == 0 or not bias_live
-    ic.push(bias_show ? (b_neutral ? '⚠' : '✔') : '–')
-    icc.push(b_neutral ? c_wa : c_ok)
-    tx.push('Bias ' + (bias_dir > 0 ? '↑ ' : bias_dir < 0 ? '↓ ' : '') + bias_why + (bias_dir != 0 and not bias_live ? ' (x)' : '') + (b_neutral ? ': netral, maks 1 trade / ½ risk' : ''))
-    // 2. Jam (jendela SOP dalam jam New York; WIB ikut bergeser saat DST)
-    int t_ny = hour(timenow, 'America/New_York') * 60 + minute(timenow, 'America/New_York')
-    bool j_ok = (t_ny >= 510 and t_ny < 660) or (t_ny >= 1200 and t_ny < 1320)
-    bool j_no = (t_ny >= 480 and t_ny < 510) or (t_ny >= 720 and t_ny < 960)
-    ic.push(j_ok ? '✔' : j_no ? '✖' : '⚠')
-    icc.push(j_ok ? c_ok : j_no ? c_no : c_wa)
-    tx.push('Jam ' + str.format_time(timenow, 'HH:mm', 'Asia/Jakarta') + ' WIB' + (j_ok ? ': jendela entry' : j_no ? ': hindari' : ': di luar jendela'))
-    // 3-6. Setup terbaru yang C2-nya sudah close
+    string i1 = b_neutral ? '⚠' : '✔'
+    color k1 = b_neutral ? c_wa : c_ok
+    string t1 = 'Bias ' + (bias_dir > 0 ? '↑ ' : bias_dir < 0 ? '↓ ' : '') + bias_why + (bias_dir != 0 and not bias_live ? ' (x)' : '') + (b_neutral ? ': netral' : '')
+    // 2. C2⁺ + CISD yang sudah close (setup terbaru di slot)
     FmSetup su = na
     for sl in f_fm_slots()
         if sl.is_post_c2 and not sl.is_invalid and not sl.is_void and na(sl.c2_brk_idx)
             su := sl
             break
-    bool has_pd = htf_3_candles.size() > 1
-    if na(su)
-        ic.push('–')
-        icc.push(c_wa)
-        tx.push('Belum ada C2 yang close: tunggu')
-    else
-        bool bu = su.is_bullish
+    string i2 = '–'
+    color k2 = c_wa
+    string t2 = 'C2⁺ + CISD: belum close'
+    if not na(su)
         bool plus = f_c2_mark(su) == '⁺'
-        bool agn = f_bias_against(su)
-        bool c2ok = plus and su.cisd_in_c2 and not agn
-        ic.push(c2ok ? '✔' : '✖')
-        icc.push(c2ok ? c_ok : c_no)
-        tx.push((bu ? 'Buy' : 'Sell') + ' C2' + (plus ? '⁺' : '') + (su.cisd_in_c2 ? ' hitam' : ' biru (CISD di C3)') + (agn ? ', lawan bias' : ''))
-        if has_pd
-            UDT_HTF_Candle pv = htf_3_candles.get(1)
-            float peq = (pv.h + pv.l) / 2.0
-            bool sd = bu ? su.c2_extreme < peq : su.c2_extreme > peq
-            ic.push(sd ? '✔' : '✖')
-            icc.push(sd ? c_ok : c_no)
-            tx.push('Extreme C2 di ' + (bu == sd ? 'discount' : 'premium') + (sd ? '' : ' (sisi salah)'))
-            bool is1h = fm_htf_sec <= 3600
-            bool eq_ahead = bu ? close < peq : close > peq
-            float tg = is1h and eq_ahead ? peq : bu ? pv.h : pv.l
-            string tn = is1h and eq_ahead ? 'PD-EQ' : bu ? 'PDH' : 'PDL'
-            bool t_ok = bu ? close < tg : close > tg
-            ic.push(t_ok ? '✔' : '✖')
-            icc.push(t_ok ? c_ok : c_no)
-            tx.push('Target ' + tn + ' ' + str.tostring(tg, format.mintick) + (t_ok ? '' : ' sudah tercapai'))
-        bool eqx = false
-        if not na(su.c3_o_idx) and not na(su.c2_mid)
-            int b_end = na(su.c4_o_idx) ? bar_index : su.c4_o_idx - 1
-            if b_end >= su.c3_o_idx
-                for b = su.c3_o_idx to b_end
-                    int off = bar_index - b
-                    if off <= 4900 and (bu ? close[off] < su.c2_mid : close[off] > su.c2_mid)
-                        eqx := true
-                        break
-        ic.push(eqx ? '✖' : '✔')
-        icc.push(eqx ? c_no : c_ok)
-        tx.push(eqx ? 'Close lewat EQ C2: batal / keluar' : 'EQ C2 belum ditembus close')
-    // 7. Hitung mundur close HTF1
-    if fm_valid
-        ic.push('⏱')
-        icc.push(ck_col)
-        tx.push('Close ' + f_sb_tf(fm_htf_sec) + ' dalam ' + f_ck_hms(fm_htf_close - timenow))
-    // 8. Pengingat manual
-    ic.push('☐')
-    icc.push(ck_col)
-    tx.push('Berita · Mental ≥ 6 · Batas loss')
-    table.clear(ck_tbl, 0, 0, 1, 7)
-    for k = 0 to math.min(tx.size(), 8) - 1
+        bool ok2 = plus and su.cisd_in_c2 and not f_bias_against(su)
+        i2 := ok2 ? '✔' : '✖'
+        k2 := ok2 ? c_ok : c_no
+        t2 := (su.is_bullish ? 'Buy' : 'Sell') + ' C2' + (plus ? '⁺' : '') + (su.cisd_in_c2 ? ' + CISD' : ', CISD di C3') + (f_bias_against(su) ? ', lawan bias' : '')
+    // 3. Jam (jendela SOP dalam jam New York; WIB ikut bergeser saat DST)
+    int t_ny = hour(timenow, 'America/New_York') * 60 + minute(timenow, 'America/New_York')
+    bool j_ok = (t_ny >= 510 and t_ny < 660) or (t_ny >= 1200 and t_ny < 1320)
+    bool j_no = (t_ny >= 480 and t_ny < 510) or (t_ny >= 720 and t_ny < 960)
+    string i3 = j_ok ? '✔' : j_no ? '✖' : '⚠'
+    color k3 = j_ok ? c_ok : j_no ? c_no : c_wa
+    string t3 = 'Jam ' + str.format_time(timenow, 'HH:mm', 'Asia/Jakarta') + ' WIB' + (j_ok ? ': entry' : j_no ? ': hindari' : ': di luar jendela')
+    array<string> ic = array.from(i1, i2, i3)
+    array<color> icc = array.from(k1, k2, k3)
+    array<string> tx = array.from(t1, t2, t3)
+    for k = 0 to 2
         table.cell(ck_tbl, 0, k, ic.get(k), text_color = icc.get(k), text_size = ck_sz, text_font_family = font.family_monospace, bgcolor = na)
         table.cell(ck_tbl, 1, k, tx.get(k), text_color = ck_col, text_size = ck_sz, text_halign = text.align_left, text_font_family = font.family_monospace, bgcolor = na)
 //----------------
