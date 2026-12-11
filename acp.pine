@@ -133,6 +133,7 @@ op_do_col = input.color(#636363, '', inline = 'op2', group = gH3)
 op_do_show = input.bool(true, 'DO', inline = 'op2', group = gH3, tooltip = 'Daily Open and Weekly Open lines, each with its own colour and toggle (Weekly Open off by default).')
 op_wo_col = input.color(#636363, '', inline = 'op2', group = gH3)
 op_wo_show = input.bool(false, 'WO', inline = 'op2', group = gH3)
+b1_show = input.bool(true, '-1D Bias Level', group = gH3, tooltip = 'Level dari candle sebelum PD (-1D; Weekly: -1W) yang membentuk bias kemarin: Exp = level yang ditembus close kemarin, Rev = level yang disapu lalu close kembali ke dalam. Hanya muncul bila Bias Engine memberi arah (tidak pada Inside / Outside / Range). Warna dan gaya garis seperti PD-H / PD-L. Butuh Bias Engine aktif.')
 
 // LIQUIDITY
 sl_show = input.bool(false, 'Enable Session Levels', group = gLiq, tooltip = 'High and low of the most recent Asia and London session. A running session updates live. Unswept level: line from the bar of the high / low to 10 bars past the last bar, name on the right. Swept level (a later wick takes it): the line stops at the sweeping bar and uses the Swept style. Only the latest instance of each session is kept (max 8 lines). Intraday charts up to 1H; no request.')
@@ -494,6 +495,9 @@ int bias_dir = 0
 string bias_why = ''
 bool bias_live = false
 int bias_lean = 0  // arah condong hari Range (Rev lemah)
+float b1_px = na  // level -1D yang membentuk bias
+int b1_x = na
+bool b1_up = false
 if bias_show and htf_3_candles.size() > 2
     UDT_HTF_Candle bcy = htf_3_candles.get(1)
     UDT_HTF_Candle bcp = htf_3_candles.get(2)
@@ -518,6 +522,11 @@ if bias_show and htf_3_candles.size() > 2
         bias_lean := bias_dir  // Rev lemah = hari Range: netral (filter tidak aktif), arah condong di dalam kurung
         bias_dir := 0
         bias_why := 'Range (' + (bias_lean > 0 ? '↑' : '↓') + ')'
+    if bias_dir != 0  // level -1D pembentuk bias
+        bool b1_hi = bias_why == 'Exp' ? bias_dir > 0 : bias_dir < 0
+        b1_px := b1_hi ? bcp.h : bcp.l
+        b1_x := b1_hi ? bcp.h_idx : bcp.l_idx
+        b1_up := b1_hi
     float beq = (bcy.h + bcy.l) / 2.0
     bias_live := bias_dir == 1 ? close >= beq : bias_dir == -1 ? close <= beq : false
 
@@ -2265,6 +2274,13 @@ f_draw_h3() =>
                 if xe > xs
                     bin.bin_ln.push(line.new(x1 = xs, y1 = y, x2 = xe, y2 = y, xloc = xloc.bar_index, color = h3_pd_col, style = h3_pd_cur_st, width = h3_pd_width))
                     bin.bin_lbl.push(label.new(x = xe, y = y, text = nm, xloc = xloc.bar_index, yloc = yloc.price, style = label.style_label_left, color = color.new(color.white, 100), textcolor = h3_pd_col, size = h3_pd_size, text_font_family = global_font_family))
+        // -1D: level candle sebelum PD yang membentuk bias (ditembus = Exp, disapu = Rev)
+        if b1_show and bias_show and not na(b1_px) and not na(b1_x) and b1_x >= back and rc.o_idx >= back
+            int xe1 = bar_index + 10
+            if rc.o_idx > b1_x
+                bin.bin_ln.push(line.new(x1 = b1_x, y1 = b1_px, x2 = rc.o_idx, y2 = b1_px, xloc = xloc.bar_index, color = h3_pd_col, style = h3_pd_st, width = h3_pd_width))
+            bin.bin_ln.push(line.new(x1 = math.max(rc.o_idx, b1_x), y1 = b1_px, x2 = xe1, y2 = b1_px, xloc = xloc.bar_index, color = h3_pd_col, style = h3_pd_cur_st, width = h3_pd_width))
+            bin.bin_lbl.push(label.new(x = xe1, y = b1_px, text = (h3_tf_in == 'Weekly' ? '-1W ' : '-1D ') + (b1_up ? 'H' : 'L'), xloc = xloc.bar_index, yloc = yloc.price, style = label.style_label_left, color = color.new(color.white, 100), textcolor = h3_pd_col, size = h3_pd_size, text_font_family = global_font_family))
     0
 //==============================================================================
 // [FM] AKHIR MESIN CISD
