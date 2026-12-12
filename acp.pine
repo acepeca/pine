@@ -109,9 +109,9 @@ fm_ez_show = input.bool(true, 'Entry Zone (T-Spot)', tooltip = 'FM T-Spot for C3
 fm_ic_show = input.bool(true, 'IC-CISD', tooltip = 'FM IC-CISD: same-side CISDs after the main CISD body break, through the end of C4 (stops on xC2, void, xC4). Starts on the next opposite candle (level = its open, re-traced on every new extreme like the main CISD); confirmed by a close through the level after the extreme bar when a 3-candle swing exists in that run. Line from the start candle to the confirm bar (CISD colours / width), dot on the swing. Grey once a wick trades beyond the dot. Drawn for the setups whose CISD is shown. A new IC-CISD after a T-Spot touch makes that T-Spot CONFIRMED.', inline = 'IC', group = gSetup)
 fm_ic_dot_input = input.string('Tiny', 'Dot', options = ['Tiny', 'Small', 'Normal', 'Large'], inline = 'IC', group = gSetup)
 cf_neu_col = input.color(color.new(#9598a1, 85), '', inline = 'CF', group = gSetup)
-cf_bull_col = input.color(color.new(#2962ff, 80), '', inline = 'CF', group = gSetup)
-cf_bear_col = input.color(color.new(#cd0030, 80), '', inline = 'CF', group = gSetup)
-cf_show = input.bool(true, 'C2 FVG / iFVG', inline = 'CF', group = gSetup, tooltip = 'FVG di timeframe chart (3 candle, wick) yang terbentuk di kaki sweep C2: dari open C2 sampai extreme C2, berlawanan dengan arah setup (setup bullish: FVG bearish). Warna 1 = FVG biasa, sampai C2 close. Bila sebuah candle close (body) menembus sisi jauh gap sebelum C2 close, gap menjadi iFVG: warna 2 (bullish) / 3 (bearish), diperpanjang sampai akhir C3. Untuk C2 yang sedang berjalan (sweep sudah kembali ke dalam) dan setup di slot Display Cap; hilang bila C2 diambil. Replay XAU 15m / 4H Jul-Des 2026: C2 hitam dengan iFVG 72% vs 58% tanpa; C2 biasa 76% vs 51%; C2 plus 68% vs 66% (tidak beda); C2 biru 57% vs 32%.')
+cf_bull_col = input.color(#2962ff, '', inline = 'CF', group = gSetup)
+cf_bear_col = input.color(#cd0030, '', inline = 'CF', group = gSetup)
+cf_show = input.bool(true, 'C2 FVG / iFVG', inline = 'CF', group = gSetup, tooltip = 'FVG di timeframe chart (3 candle, wick) yang terbentuk di kaki sweep C2: dari open C2 sampai extreme C2, berlawanan dengan arah setup (setup bullish: FVG bearish). Warna 1 = FVG biasa, sampai C2 close. Bila sebuah candle close (body) menembus sisi jauh gap sebelum C2 close, gap menjadi iFVG: kotak tetap warna 1, tepi atas dan bawah jadi garis solid tipis warna 2 (bullish) / 3 (bearish), diperpanjang sampai akhir C3. Untuk C2 yang sedang berjalan (sweep sudah kembali ke dalam) dan setup di slot Display Cap; hilang bila C2 diambil. Replay XAU 15m / 4H Jul-Des 2026: C2 hitam dengan iFVG 72% vs 58% tanpa; C2 biasa 76% vs 51%; C2 plus 68% vs 66% (tidak beda); C2 biru 57% vs 32%.')
 stop_col = input.color(#cccccc, '', inline = 'SL', group = gSetup)
 stop_show = input.bool(true, 'SL Line', inline = 'SL', group = gSetup, tooltip = 'Garis solid dari setup valid di slot Display Cap (C2 sudah close), sampai akhir C4 (6 bar setelah bar terakhir selama setup berjalan). SL C2 = extreme C2 (protected swing), stop untuk entry open C3. SL C3 = swing pullback di C3: setelah C3 membuat low (buy) / high (sell) baru, candle timeframe chart close melewati open rangkaian candle pullback itu (CISD searah setup); stop untuk kandidat CISD 15m C3 (chart 15m). Satu per setup. Hilang bersama setup bila C2 diambil.')
 
@@ -2009,7 +2009,10 @@ f_cf_draw_set(FmSetup s, bool live) =>
                 bool iv = not na(g.inv) and g.inv <= c2_end
                 int xr = iv ? xr_inv : xr_neu
                 if xr > g.x1
-                    bin.bin_box.push(box.new(left = g.x1, top = g.top, right = xr, bottom = g.bot, xloc = xloc.bar_index, border_color = color.new(color.white, 100), border_width = 0, bgcolor = iv ? ic : cf_neu_col))
+                    bin.bin_box.push(box.new(left = g.x1, top = g.top, right = xr, bottom = g.bot, xloc = xloc.bar_index, border_color = color.new(color.white, 100), border_width = 0, bgcolor = cf_neu_col))
+                    if iv  // iFVG: garis tepi atas dan bawah
+                        bin.bin_ln.push(line.new(x1 = g.x1, y1 = g.top, x2 = xr, y2 = g.top, xloc = xloc.bar_index, color = ic, style = line.style_solid, width = 1))
+                        bin.bin_ln.push(line.new(x1 = g.x1, y1 = g.bot, x2 = xr, y2 = g.bot, xloc = xloc.bar_index, color = ic, style = line.style_solid, width = 1))
     0
 f_draw_c2fvg() =>
     if cf_on
