@@ -4,6 +4,7 @@ Urutan: terbaru di atas. Huruf setelah nomor versi = urutan revisi (a, b, c ... 
 
 === Mark IV, Mark III, Mark II bj-bp ===
 [Mark IV bu] Checklist: baris kedua = jenis C2 (C2+ / biasa, arah, hitam / biru).
+[Mark IV co] Key Levels kembali: high / low candle tertutup panel HTF tertinggi yang tampil, garis seperti Session Levels (KL H / KL L).
 [Mark IV cn] C2 FVG: default semua gap abu-abu (iFVG tidak dibedakan); tanda iFVG gaya Ninetrades jadi opsi 'iFVG Mark' (default off).
 [Mark IV cm] C2 FVG / iFVG: garis level gap dan garis close iFVG 1 px (supaya tidak tertukar dengan CISD).
 [Mark IV cl] C2 FVG / iFVG: arsiran zona iFVG abu-abu lembut (lebih transparan dari kotak FVG); garis level dan garis close tetap warna iFVG.

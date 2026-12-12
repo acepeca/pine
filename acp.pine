@@ -143,6 +143,9 @@ b1_ln_col = input.color(#7e57c2, 'Lines', inline = 'b1', group = gH3)
 b1_lb_col = input.color(#7e57c2, 'Labels', inline = 'b1', group = gH3)
 b1_rdn_col = input.color(#F23645, 'Swept, close back: high', inline = 'b1r', group = gH3, tooltip = 'Warna garis dan label -1D bila level itu disapu kemarin tetapi kemarin gagal close melewatinya (Rev / Range): high yang disapu (bearish) dan low yang disapu (bullish). Exp memakai warna Lines / Labels di atas.')
 b1_rup_col = input.color(#2962ff, 'low', inline = 'b1r', group = gH3)
+kl_show = input.bool(true, 'Key Levels', inline = 'kl', group = gH3, tooltip = 'High tertinggi dan low terendah dari candle TERTUTUP di panel HTF tertinggi yang tampil (HTF2 bila tampil dan lebih tinggi dari HTF1, selain itu HTF1); jumlah candle = Candles panel itu dikurangi candle berjalan. Contoh chart 15m, HTF2 Daily, 4 candle -> range 3 hari terakhir (ERL / DOL di atas PDH / PDL). Garis dan label seperti Session Levels (Width dari grup LIQUIDITY): belum tersapu = dari bar high / low sampai 10 bar setelah bar terakhir, nama di kanan (KL H / KL L + timeframe); tersapu = berhenti di bar penyapu, nama di awal garis.')
+kl_ln_col = input.color(#ff9800, 'Lines', inline = 'kl', group = gH3)
+kl_lb_col = input.color(#ff9800, 'Labels', inline = 'kl', group = gH3)
 
 // LIQUIDITY
 sl_show = input.bool(false, 'Enable Session Levels', group = gLiq, tooltip = 'High and low of the most recent Asia and London session. A running session updates live. Unswept level: line from the bar of the high / low to 10 bars past the last bar, name on the right. Swept level (a later wick takes it): the line stops at the sweeping bar and uses the Swept style. Only the latest instance of each session is kept (max 8 lines). Intraday charts up to 1H; no request.')
@@ -2433,6 +2436,48 @@ f_draw_h3() =>
                 bin.bin_ln.push(line.new(x1 = b1_x, y1 = b1_px, x2 = x2, y2 = b1_px, xloc = xloc.bar_index, color = b1_rev ? (b1_up ? b1_rdn_col : b1_rup_col) : b1_ln_col, style = line.style_solid, width = sl_width))
                 bin.bin_lbl.push(label.new(x = swept ? b1_x : x2, y = b1_px, text = nm1, xloc = xloc.bar_index, style = swept ? (b1_up ? label.style_label_down : label.style_label_up) : label.style_label_left, color = color.new(color.white, 100), textcolor = b1_rev ? (b1_up ? b1_rdn_col : b1_rup_col) : b1_lb_col, size = size.tiny, text_font_family = global_font_family))
     0
+// Key Levels: high / low candle tertutup panel HTF tertinggi yang tampil
+f_draw_key_levels() =>
+    if kl_show
+        int s1 = f_htf_seconds(actual_tf_1)
+        int s2 = f_htf_seconds(actual_tf_2)
+        bool use2 = htf2_cfg.show and not na(s2) and (not htf1_cfg.show or na(s1) or s2 > s1)
+        bool use1 = not use2 and htf1_cfg.show and not na(s1)
+        if use1 or use2
+            array<UDT_HTF_Candle> cs = use2 ? htf_2_candles : htf_1_candles
+            string tfl = f_htf_label(use2 ? actual_tf_2 : actual_tf_1, false)
+            int n = cs.size()
+            if n > 1
+                float hh = na
+                int hx = na
+                float ll = na
+                int lx = na
+                for i = 1 to n - 1
+                    UDT_HTF_Candle c = cs.get(i)
+                    if na(hh) or c.h > hh
+                        hh := c.h
+                        hx := c.h_idx
+                    if na(ll) or c.l < ll
+                        ll := c.l
+                        lx := c.l_idx
+                int back = bar_index - 4900
+                for k = 0 to 1
+                    bool up = k == 0
+                    float y = up ? hh : ll
+                    int x1 = up ? hx : lx
+                    if not na(y) and not na(x1) and x1 >= back
+                        int sw = na
+                        for bb = x1 + 1 to bar_index
+                            int off = bar_index - bb
+                            if up ? high[off] > y : low[off] < y
+                                sw := bb
+                                break
+                        bool swept = not na(sw)
+                        int x2 = swept ? sw : bar_index + 10
+                        if x2 > x1
+                            bin.bin_ln.push(line.new(x1 = x1, y1 = y, x2 = x2, y2 = y, xloc = xloc.bar_index, color = kl_ln_col, style = line.style_solid, width = sl_width))
+                            bin.bin_lbl.push(label.new(x = swept ? x1 : x2, y = y, text = 'KL ' + (up ? 'H' : 'L') + ' ' + tfl, xloc = xloc.bar_index, style = swept ? (up ? label.style_label_down : label.style_label_up) : label.style_label_left, color = color.new(color.white, 100), textcolor = kl_lb_col, size = size.tiny, text_font_family = global_font_family))
+    0
 //==============================================================================
 // [FM] AKHIR MESIN CISD
 //==============================================================================
@@ -2472,6 +2517,7 @@ if barstate.islast
     f_draw_pane_sweeps()  // garis sweep panel (HTF1 dari FM, HTF2 terbaru)
     f_draw_pane_eq2()  // EQ C2 di panel HTF2
     f_draw_h3()  // PDH / PDL / PEQ + Shade (tanpa panel HTF3)
+    f_draw_key_levels()  // Key Levels
 
 // Status Bar: XAUUSD, XAGUSD, XAUGBP  |  5M-1H  |  PD XAUUSD↑ XAGUSD– XAUGBP↕
 var table sb_tbl = table.new(sb_pos, 5, 1, bgcolor = na, frame_width = 0, border_width = 0)
