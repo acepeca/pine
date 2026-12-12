@@ -4,6 +4,7 @@ Urutan: terbaru di atas. Huruf setelah nomor versi = urutan revisi (a, b, c ... 
 
 === Mark IV, Mark III, Mark II bj-bp ===
 [Mark IV bu] Checklist: baris kedua = jenis C2 (C2+ / biasa, arah, hitam / biru).
+[Mark IV cl] C2 FVG / iFVG: arsiran zona iFVG abu-abu lembut (lebih transparan dari kotak FVG); garis level dan garis close tetap warna iFVG.
 [Mark IV ck] C2 FVG / iFVG: tanda iFVG gaya Ninetrades (garis tebal level gap + zona close -> invalidasi + garis close), logika tetap; FVG tetap abu-abu.
 [Mark IV cj] C2 FVG / iFVG: kembali ke tampilan IV ch (garis tepi IV ci dihapus); warna iFVG lebih lembut (#2962ff / #f23645, transparansi 85).
 [Mark IV ci] C2 FVG / iFVG: iFVG tetap kotak abu-abu, tepi atas dan bawah jadi garis solid tipis warna iFVG.
