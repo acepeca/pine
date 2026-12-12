@@ -112,8 +112,8 @@ cf_neu_col = input.color(color.new(#9598a1, 85), '', inline = 'CF', group = gSet
 cf_bull_col = input.color(color.new(#2962ff, 80), '', inline = 'CF', group = gSetup)
 cf_bear_col = input.color(color.new(#cd0030, 80), '', inline = 'CF', group = gSetup)
 cf_show = input.bool(true, 'C2 FVG / iFVG', inline = 'CF', group = gSetup, tooltip = 'FVG di timeframe chart (3 candle, wick) yang terbentuk di kaki sweep C2: dari open C2 sampai extreme C2, berlawanan dengan arah setup (setup bullish: FVG bearish). Warna 1 = FVG biasa, sampai C2 close. Bila sebuah candle close (body) menembus sisi jauh gap sebelum C2 close, gap menjadi iFVG: warna 2 (bullish) / 3 (bearish), diperpanjang sampai akhir C3. Untuk C2 yang sedang berjalan (sweep sudah kembali ke dalam) dan setup di slot Display Cap; hilang bila C2 diambil. Replay XAU 15m / 4H Jul-Des 2026: C2 hitam dengan iFVG 72% vs 58% tanpa; C2 biasa 76% vs 51%; C2 plus 68% vs 66% (tidak beda); C2 biru 57% vs 32%.')
-stop_col = input.color(#F23645, '', inline = 'SL', group = gSetup)
-stop_show = input.bool(true, 'SL Line', inline = 'SL', group = gSetup, tooltip = 'Stop loss point of the valid setups that use a Display Cap slot (C2 has closed): the protected swing = the C2 extreme. Dotted line from the C2 extreme bar to the end of C4 (to 6 bars past the last bar while the setup runs), label SL at the end. Gone with the setup when C2 is taken (failed setup).')
+stop_col = input.color(#cccccc, '', inline = 'SL', group = gSetup)
+stop_show = input.bool(true, 'SL Line', inline = 'SL', group = gSetup, tooltip = 'Garis solid dari setup valid di slot Display Cap (C2 sudah close), sampai akhir C4 (6 bar setelah bar terakhir selama setup berjalan). SL C2 = extreme C2 (protected swing), stop untuk entry open C3. SL C3 = swing pullback di C3: setelah C3 membuat low (buy) / high (sell) baru, candle timeframe chart close melewati open rangkaian candle pullback itu (CISD searah setup); stop untuk kandidat CISD 15m C3 (chart 15m). Satu per setup. Hilang bersama setup bila C2 diambil.')
 
 // BIAS & SEQUENCE (SOP)
 bias_show = input.bool(true, 'Bias Engine', inline = 'bias', group = gBias, tooltip = 'Daily bias from the previous candle of PREVIOUS HTF LEVELS (Timeframe = Daily: the PD-H / PD-L day) against the one before (Gareth A -> B): close above its high = bullish expansion, close below its low = bearish expansion; high swept and closed back inside = bearish reversal, low swept and closed back inside = bullish reversal; inside or both sides swept = neutral. A reversal whose close has not passed the open of the candle before it (bullish: close below that open) is shown as a neutral Range day: Bias - Range (up / down) in grey, no filter (weaker and choppier: replay 2025-26 XAU smaller range and both sides taken more often; don\'t force a direction). The bias stays valid while the chart has not closed beyond the previous EQ against it (bullish: below PD-EQ). Shown in the status bar: Bias up / down / -, with (x) when the EQ check has failed. Mark IV ca (ICT Daily Bias): Exp? = an Exp day that swept an older Daily swing point (3-candle pivot, unswept, beyond the day before) and closed back inside it -> neutral, grey (30% vs 69%, n 27). Needs PDH / PDL / PEQ or Shade on (PREVIOUS HTF LEVELS).')
@@ -747,6 +747,11 @@ type FmSetup
     string smt2_sym = ''
     float c1_open  // open C1 (syarat C2⁺)
     bool cisd_in_c2 = true  // CISD sudah terpicu saat C2 close (TLM C2 reversal); false = CISD baru di C3
+    float s3_sw  // swing pullback C3 sejauh ini
+    int s3_swi
+    float s3_lv              // level CISD dari rangkaian pullback itu
+    float s3_sl              // SL C3 (terkunci saat CISD terpicu)
+    int s3_x
 
 type FmSet
     array<FmCandle> candles
@@ -1140,6 +1145,25 @@ FmIcUpdate(FmSetup s, bool hard_stop) =>
         if s.c4_active
             FmTsConfirm(s.ts4, f_ic_n(s))
     s
+
+// SL C3: swing pullback C3 + CISD timeframe chart searah (satu per setup, hanya selama C3)
+f_s3_update(FmSetup s) =>
+    if s.is_post_c2 and not s.is_invalid and na(s.s3_sl) and not na(s.c3_o_idx) and bar_index >= s.c3_o_idx
+        bool bull = s.is_bullish
+        if na(s.s3_sw) or (bull ? low < s.s3_sw : high > s.s3_sw)
+            s.s3_sw := bull ? low : high
+            s.s3_swi := bar_index
+            [lv, li, le] = FindCISDLevel(bar_index, bull ? -1 : 1)
+            s.s3_lv := lv
+        else if not na(s.s3_lv) and (bull ? close > s.s3_lv : close < s.s3_lv)
+            s.s3_sl := s.s3_sw
+            s.s3_x := s.s3_swi
+    s
+if stop_show and cisd_show and fm_valid and fm_in_win and barstate.isconfirmed
+    if fmset.has_live_bullish
+        f_s3_update(fmset.live_bullish)
+    if fmset.has_live_bearish
+        f_s3_update(fmset.live_bearish)
 
 //==============================================================================
 // C2 FVG / iFVG: FVG timeframe chart (wick, 3 candle), inversi = close body menembus sisi jauh gap
@@ -1998,14 +2022,18 @@ f_draw_c2fvg() =>
             if sl.is_post_c2 and not sl.is_invalid and not sl.is_void and na(sl.c2_brk_idx) and not na(sl.c3_o_idx)
                 f_cf_draw_set(sl, false)
     0
-f_draw_sl_pt() =>  // titik SL = extreme C2 (protected swing) dari setup valid di slot Display Cap
+f_sl_ln(int x1, float y, int x2, string nm) =>  // garis SL solid + label
+    bin.bin_ln.push(line.new(x1 = x1, y1 = y, x2 = x2, y2 = y, xloc = xloc.bar_index, color = stop_col, style = line.style_solid, width = 1))
+    bin.bin_lbl.push(label.new(x = x2, y = y, text = nm, xloc = xloc.bar_index, style = label.style_label_left, color = color.new(color.white, 100), textcolor = stop_col, size = size.tiny, text_font_family = global_font_family))
+f_draw_sl_pt() =>  // SL C2 = extreme C2, SL C3 = swing pullback C3, dari setup valid di slot Display Cap
     if stop_show and cisd_show and fm_valid
         for sl in f_fm_slots()
             if sl.is_post_c2 and not sl.is_invalid and not sl.is_void and na(sl.c2_brk_idx) and not na(sl.c2_extreme) and not na(sl.extreme_bar_idx)
                 int x2 = na(sl.c4_end_x) ? bar_index + 6 : sl.c4_end_x
                 if x2 > sl.extreme_bar_idx and sl.extreme_bar_idx >= bar_index - 4900
-                    bin.bin_ln.push(line.new(x1 = sl.extreme_bar_idx, y1 = sl.c2_extreme, x2 = x2, y2 = sl.c2_extreme, xloc = xloc.bar_index, color = stop_col, style = line.style_dotted, width = 1))
-                    bin.bin_lbl.push(label.new(x = x2, y = sl.c2_extreme, text = 'SL', xloc = xloc.bar_index, style = label.style_label_left, color = color.new(color.white, 100), textcolor = stop_col, size = size.tiny, text_font_family = global_font_family))
+                    f_sl_ln(sl.extreme_bar_idx, sl.c2_extreme, x2, 'SL C2')
+                if not na(sl.s3_sl) and not na(sl.s3_x) and x2 > sl.s3_x and sl.s3_x >= bar_index - 4900
+                    f_sl_ln(sl.s3_x, sl.s3_sl, x2, 'SL C3')
     0
 f_c2_mark(FmSetup sl) =>  // ⁺ = C2 close searah setup dan melewati open C1 (² dan ˢ dihapus)
     bool strong = sl.is_post_c2 and not na(sl.c2_close) and not na(sl.c2_open) and not na(sl.c1_open) and (sl.is_bullish ? sl.c2_close > sl.c2_open and sl.c2_close > sl.c1_open : sl.c2_close < sl.c2_open and sl.c2_close < sl.c1_open)  // C2⁺: body C2 searah setup dan close melewati open C1
