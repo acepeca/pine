@@ -108,6 +108,10 @@ fm_ez_bear = input.color(color.new(#000000, 96), 'Bearish', inline = 'EZ', group
 fm_ez_show = input.bool(true, 'Entry Zone (T-Spot)', tooltip = 'FM T-Spot for C3 and C4 of the valid setups that use a Display Cap slot (none for void / xC2). EQ zone = candle open <-> EQ (C3: the C2 EQ = middle of the sweep wick when the wick is bigger than the body, else the full C2 range; C4: the full C3 range); valid only when the EQ is below the open (bullish) / above it (bearish). CISD zone = CISD level <-> CISD 50% (mid of the bodies from the CISD candle to the C2 extreme). Overlap -> from the open to the far edge of the overlap, else the EQ zone. Grows with the running candle, stops at its end; the C4 box is removed on xC4.', inline = 'EZ', group = gSetup)
 fm_ic_show = input.bool(true, 'IC-CISD', tooltip = 'FM IC-CISD: same-side CISDs after the main CISD body break, through the end of C4 (stops on xC2, void, xC4). Starts on the next opposite candle (level = its open, re-traced on every new extreme like the main CISD); confirmed by a close through the level after the extreme bar when a 3-candle swing exists in that run. Line from the start candle to the confirm bar (CISD colours / width), dot on the swing. Grey once a wick trades beyond the dot. Drawn for the setups whose CISD is shown. A new IC-CISD after a T-Spot touch makes that T-Spot CONFIRMED.', inline = 'IC', group = gSetup)
 fm_ic_dot_input = input.string('Tiny', 'Dot', options = ['Tiny', 'Small', 'Normal', 'Large'], inline = 'IC', group = gSetup)
+cf_neu_col = input.color(color.new(#9598a1, 85), '', inline = 'CF', group = gSetup)
+cf_bull_col = input.color(color.new(#2962ff, 80), '', inline = 'CF', group = gSetup)
+cf_bear_col = input.color(color.new(#cd0030, 80), '', inline = 'CF', group = gSetup)
+cf_show = input.bool(true, 'C2 FVG / iFVG', inline = 'CF', group = gSetup, tooltip = 'FVG di timeframe chart (3 candle, wick) yang terbentuk di kaki sweep C2: dari open C2 sampai extreme C2, berlawanan dengan arah setup (setup bullish: FVG bearish). Warna 1 = FVG biasa, sampai C2 close. Bila sebuah candle close (body) menembus sisi jauh gap sebelum C2 close, gap menjadi iFVG: warna 2 (bullish) / 3 (bearish), diperpanjang sampai akhir C3. Untuk C2 yang sedang berjalan (sweep sudah kembali ke dalam) dan setup di slot Display Cap; hilang bila C2 diambil. Replay XAU 15m / 4H Jul-Des 2026: C2 hitam dengan iFVG 72% vs 58% tanpa; C2 biasa 76% vs 51%; C2 plus 68% vs 66% (tidak beda); C2 biru 57% vs 32%.')
 stop_col = input.color(#F23645, '', inline = 'SL', group = gSetup)
 stop_show = input.bool(true, 'SL Line', inline = 'SL', group = gSetup, tooltip = 'Stop loss point of the valid setups that use a Display Cap slot (C2 has closed): the protected swing = the C2 extreme. Dotted line from the C2 extreme bar to the end of C4 (to 6 bars past the last bar while the setup runs), label SL at the end. Gone with the setup when C2 is taken (failed setup).')
 
@@ -1137,6 +1141,30 @@ FmIcUpdate(FmSetup s, bool hard_stop) =>
             FmTsConfirm(s.ts4, f_ic_n(s))
     s
 
+//==============================================================================
+// C2 FVG / iFVG: FVG timeframe chart (wick, 3 candle), inversi = close body menembus sisi jauh gap
+//==============================================================================
+type CfGap
+    bool bull                // true = FVG bullish (low candle 3 di atas high candle 1)
+    float top
+    float bot
+    int x1                   // candle 1
+    int x3                   // candle 3
+    int inv = na             // bar inversi pertama
+var array<CfGap> cf_gaps = array.new<CfGap>()
+bool cf_on = cf_show and cisd_show and fm_valid
+if cf_on and fm_in_win and barstate.isconfirmed
+    for g in cf_gaps
+        if na(g.inv) and bar_index - g.x3 <= 300 and (g.bull ? close < g.bot : close > g.top)
+            g.inv := bar_index
+    if bar_index >= 2 and time - time[2] <= (2 * tf_sec + 3600) * 1000  // tanpa jeda sesi panjang
+        if low > high[2]
+            cf_gaps.push(CfGap.new(true, low, high[2], bar_index - 2, bar_index))
+        if high < low[2]
+            cf_gaps.push(CfGap.new(false, low[2], high, bar_index - 2, bar_index))
+    while cf_gaps.size() > 300
+        cf_gaps.shift()
+
 if fm_ic_show and cisd_show and fm_valid and fm_in_win and barstate.isconfirmed
     if fmset.has_live_bearish
         FmIcUpdate(fmset.live_bearish, fmset.live_bearish.is_invalid)
@@ -1941,6 +1969,35 @@ f_smt_tag(FmSetup sl, int k, bool pane = false) =>  // ikut SMT = Chart / Pane /
             if mk.cur_o == sl.c4_o_idx and mk.bear == not sl.is_bullish
                 hit := true
     hit and smt_on and (pane ? tag_pane : tag_chart) ? '+SMT' : ''
+// C2 FVG / iFVG untuk satu setup: gap berlawanan arah setup, candle 3 di antara open C2 dan extreme C2
+f_cf_draw_set(FmSetup s, bool live) =>
+    int c2_end = live ? bar_index : s.c3_o_idx - 1
+    int xr_neu = live ? bar_index + 1 : s.c3_o_idx
+    int xr_inv = live or na(s.c4_o_idx) ? bar_index + 1 : s.c4_o_idx
+    color ic = s.is_bullish ? cf_bull_col : cf_bear_col
+    int n = cf_gaps.size()
+    if n > 0 and not na(s.htf_candle_idx) and not na(s.extreme_bar_idx)
+        for k = n - 1 to 0
+            CfGap g = cf_gaps.get(k)
+            if g.x3 < s.htf_candle_idx
+                break
+            if g.bull != s.is_bullish and g.x3 <= s.extreme_bar_idx and g.x1 >= bar_index - 4900
+                bool iv = not na(g.inv) and g.inv <= c2_end
+                int xr = iv ? xr_inv : xr_neu
+                if xr > g.x1
+                    bin.bin_box.push(box.new(left = g.x1, top = g.top, right = xr, bottom = g.bot, xloc = xloc.bar_index, border_color = color.new(color.white, 100), border_width = 0, bgcolor = iv ? ic : cf_neu_col))
+    0
+f_draw_c2fvg() =>
+    if cf_on
+        for is_bull in array.from(false, true)
+            if is_bull ? fmset.has_live_bullish : fmset.has_live_bearish
+                FmSetup ls = is_bull ? fmset.live_bullish : fmset.live_bearish
+                if not ls.is_post_c2 and not ls.is_invalid and ls.is_confirmed and not (bias_filter == 'Hide' and f_bias_against(ls))
+                    f_cf_draw_set(ls, true)
+        for sl in f_fm_slots()
+            if sl.is_post_c2 and not sl.is_invalid and not sl.is_void and na(sl.c2_brk_idx) and not na(sl.c3_o_idx)
+                f_cf_draw_set(sl, false)
+    0
 f_draw_sl_pt() =>  // titik SL = extreme C2 (protected swing) dari setup valid di slot Display Cap
     if stop_show and cisd_show and fm_valid
         for sl in f_fm_slots()
@@ -2342,6 +2399,7 @@ if barstate.islast
     htf1_close_time = time_close(actual_tf_1)
     htf2_close_time = time_close(actual_tf_2)
     bin.clean_bin()
+    f_draw_c2fvg()  // C2 FVG / iFVG (di belakang garis)
     f_draw_fm_sweeps()  // sweep line (chart, setup FM)
     f_fm_draw_cisd()  // [FM] Garis CISD
     f_draw_vlines()  // Garis vertikal (open HTF1)
