@@ -143,7 +143,7 @@ b1_ln_col = input.color(#7e57c2, 'Lines', inline = 'b1', group = gH3)
 b1_lb_col = input.color(#7e57c2, 'Labels', inline = 'b1', group = gH3)
 b1_rdn_col = input.color(#F23645, 'Swept, close back: high', inline = 'b1r', group = gH3, tooltip = 'Warna garis dan label -1D bila level itu disapu kemarin tetapi kemarin gagal close melewatinya (Rev / Range): high yang disapu (bearish) dan low yang disapu (bullish). Exp memakai warna Lines / Labels di atas.')
 b1_rup_col = input.color(#2962ff, 'low', inline = 'b1r', group = gH3)
-kl_show = input.bool(true, 'Key Levels', inline = 'kl', group = gH3, tooltip = 'High tertinggi dan low terendah dari candle TERTUTUP di panel HTF tertinggi yang tampil (HTF2 bila tampil dan lebih tinggi dari HTF1, selain itu HTF1); jumlah candle = Candles panel itu dikurangi candle berjalan. Contoh chart 15m, HTF2 Daily, 4 candle -> range 3 hari terakhir (ERL / DOL di atas PDH / PDL). Garis dan label seperti Session Levels (Width dari grup LIQUIDITY): belum tersapu = dari bar high / low sampai 10 bar setelah bar terakhir, nama di kanan (KL H / KL L + timeframe); tersapu = berhenti di bar penyapu, nama di awal garis.')
+kl_show = input.bool(true, 'Key Levels', inline = 'kl', group = gH3, tooltip = 'High tertinggi dan low terendah dari candle TERTUTUP di panel HTF tertinggi yang tampil (HTF2 bila tampil dan lebih tinggi dari HTF1, selain itu HTF1); jumlah candle = Candles panel itu dikurangi candle berjalan. Contoh chart 15m, HTF2 Daily, 4 candle -> range 3 hari terakhir (ERL / DOL di atas PDH / PDL). Garis dan label seperti Session Levels (Width dari grup LIQUIDITY): belum tersapu = dari bar high / low sampai 10 bar setelah bar terakhir, nama di kanan (KL + timeframe); tersapu = berhenti di bar penyapu, nama di awal garis.')
 kl_ln_col = input.color(#ff9800, 'Lines', inline = 'kl', group = gH3)
 kl_lb_col = input.color(#ff9800, 'Labels', inline = 'kl', group = gH3)
 
@@ -2476,7 +2476,7 @@ f_draw_key_levels() =>
                         int x2 = swept ? sw : bar_index + 10
                         if x2 > x1
                             bin.bin_ln.push(line.new(x1 = x1, y1 = y, x2 = x2, y2 = y, xloc = xloc.bar_index, color = kl_ln_col, style = line.style_solid, width = sl_width))
-                            bin.bin_lbl.push(label.new(x = swept ? x1 : x2, y = y, text = 'KL ' + (up ? 'H' : 'L') + ' ' + tfl, xloc = xloc.bar_index, style = swept ? (up ? label.style_label_down : label.style_label_up) : label.style_label_left, color = color.new(color.white, 100), textcolor = kl_lb_col, size = size.tiny, text_font_family = global_font_family))
+                            bin.bin_lbl.push(label.new(x = swept ? x1 : x2, y = y, text = 'KL ' + tfl, xloc = xloc.bar_index, style = swept ? (up ? label.style_label_down : label.style_label_up) : label.style_label_left, color = color.new(color.white, 100), textcolor = kl_lb_col, size = size.tiny, text_font_family = global_font_family))
     0
 //==============================================================================
 // [FM] AKHIR MESIN CISD
