@@ -108,12 +108,6 @@ fm_ez_bear = input.color(color.new(#000000, 96), 'Bearish', inline = 'EZ', group
 fm_ez_show = input.bool(true, 'Entry Zone (T-Spot)', tooltip = 'FM T-Spot for C3 and C4 of the valid setups that use a Display Cap slot (none for void / xC2). EQ zone = candle open <-> EQ (C3: the C2 EQ = middle of the sweep wick when the wick is bigger than the body, else the full C2 range; C4: the full C3 range); valid only when the EQ is below the open (bullish) / above it (bearish). CISD zone = CISD level <-> CISD 50% (mid of the bodies from the CISD candle to the C2 extreme). Overlap -> from the open to the far edge of the overlap, else the EQ zone. Grows with the running candle, stops at its end; the C4 box is removed on xC4.', inline = 'EZ', group = gSetup)
 fm_ic_show = input.bool(true, 'IC-CISD', tooltip = 'FM IC-CISD: same-side CISDs after the main CISD body break, through the end of C4 (stops on xC2, void, xC4). Starts on the next opposite candle (level = its open, re-traced on every new extreme like the main CISD); confirmed by a close through the level after the extreme bar when a 3-candle swing exists in that run. Line from the start candle to the confirm bar (CISD colours / width), dot on the swing. Grey once a wick trades beyond the dot. Drawn for the setups whose CISD is shown. A new IC-CISD after a T-Spot touch makes that T-Spot CONFIRMED.', inline = 'IC', group = gSetup)
 fm_ic_dot_input = input.string('Tiny', 'Dot', options = ['Tiny', 'Small', 'Normal', 'Large'], inline = 'IC', group = gSetup)
-if_bull_col = input.color(color.new(#2962ff, 0), '', inline = 'IF', group = gSetup)
-if_bear_col = input.color(color.new(#cd0030, 0), '', inline = 'IF', group = gSetup)
-if_show = input.bool(false, 'iFVG C3 (Ninetrades)', inline = 'IF', group = gSetup, tooltip = 'iFVG di timeframe chart, gaya iFVG Fractal Model (Ninetrades9), hanya di C3 dari setup yang C2-nya sudah close (slot Display Cap). FVG 3 candle (wick), ditambah volume imbalance yang menempel (VIB), tidak melewati jeda sesi; ukuran minimal Size x ATR 14 (Weak 0, Medium 0.4, Strong 0.6). Inversi = body candle tertutup close menembus sisi jauh gap (candle harus sempat diperdagangkan di level itu), gap paling lama 15 bar; beberapa gap sekaligus -> yang paling jauh searah. Hanya iFVG searah setup, maks 3 per setup, jeda 5 bar. Garis tebal = level gap (atas untuk bullish, bawah untuk bearish) dari candle 1 sampai bar konfirmasi; zona = close konfirmasi sampai harga invalidasi (low terendah / high tertinggi dari candle 1 sampai konfirmasi), sampai akhir C4. Dihapus bila bar tertutup close melewati harga invalidasi, atau bila C2 diambil.')
-if_plus_only = input.bool(false, 'C2⁺ only', inline = 'IF2', group = gSetup)
-if_size_in = input.string('Medium', 'Size', options = ['Weak', 'Medium', 'Strong'], inline = 'IF2', group = gSetup)
-if_vib = input.bool(true, 'VIB', inline = 'IF2', group = gSetup)
 stop_col = input.color(#F23645, '', inline = 'SL', group = gSetup)
 stop_show = input.bool(true, 'SL Line', inline = 'SL', group = gSetup, tooltip = 'Stop loss point of the valid setups that use a Display Cap slot (C2 has closed): the protected swing = the C2 extreme. Dotted line from the C2 extreme bar to the end of C4 (to 6 bars past the last bar while the setup runs), label SL at the end. Gone with the setup when C2 is taken (failed setup).')
 
@@ -687,16 +681,6 @@ type FmIc
     int ext_idx
     bool taken = false       // wick melewati swing -> abu-abu
 
-// iFVG C3 (gaya Ninetrades)
-type FmIf
-    bool bull
-    float lvl                // level garis: atas gap (bullish) / bawah gap (bearish)
-    float cls                // close bar konfirmasi
-    float inv                // harga invalidasi
-    int x1                   // candle 1 gap
-    int xc                   // bar konfirmasi
-    bool dead = false
-
 type FmSetup
     bool is_bullish          // true = setup bullish (sweep low), false = bearish (sweep high)
     bool is_confirmed        // C2 sudah kembali ke dalam level yang disapu
@@ -759,8 +743,6 @@ type FmSetup
     string smt2_sym = ''
     float c1_open  // open C1 (syarat C2⁺)
     bool cisd_in_c2 = true  // CISD sudah terpicu saat C2 close (TLM C2 reversal); false = CISD baru di C3
-    array<FmIf> if_list  // iFVG C3 (na sampai yang pertama)
-    int if_last  // bar iFVG terakhir (jeda)
 
 type FmSet
     array<FmCandle> candles
@@ -1163,94 +1145,6 @@ if fm_ic_show and cisd_show and fm_valid and fm_in_win and barstate.isconfirmed
     for h in fmset.setups
         if h.ic_active or h.ic_pending or h.c4_active
             FmIcUpdate(h, h.is_invalid or h.is_void or h.c4_invalid or not h.c4_active)
-
-//==============================================================================
-// iFVG C3 (gaya Ninetrades9): FVG timeframe chart (+ VIB), inversi oleh close body, lookback 15 bar,
-// hanya iFVG searah di C3 dari setup yang C2-nya sudah close; batal bila close melewati harga invalidasi.
-//==============================================================================
-type IfGap
-    bool bull
-    float top
-    float bot
-    int c1
-    int c3
-var array<IfGap> if_gaps = array.new<IfGap>()
-float if_atr = ta.atr(14)
-bool if_on = if_show and cisd_show and fm_valid
-int if_lb = 15
-int if_cool = 5
-int if_max = 3
-f_if_add(FmSetup s, IfGap g, bool bull) =>
-    if s.is_post_c2 and s.is_bullish == bull and not s.is_invalid and not s.is_void and na(s.c2_brk_idx) and not na(s.c3_o_idx) and bar_index >= s.c3_o_idx and (na(s.c4_o_idx) or bar_index < s.c4_o_idx)
-        bool plus = not na(s.c2_close) and not na(s.c2_open) and not na(s.c1_open) and (bull ? s.c2_close > s.c2_open and s.c2_close > s.c1_open : s.c2_close < s.c2_open and s.c2_close < s.c1_open)
-        if not if_plus_only or plus
-            if na(s.if_list)
-                s.if_list := array.new<FmIf>()
-            if s.if_list.size() < if_max and (na(s.if_last) or bar_index - s.if_last >= if_cool)
-                float inv = bull ? low : high
-                for m = 0 to math.min(bar_index - g.c1, 300)
-                    inv := bull ? math.min(inv, low[m]) : math.max(inv, high[m])
-                s.if_list.push(FmIf.new(bull, bull ? g.top : g.bot, close, inv, g.c1, bar_index))
-                s.if_last := bar_index
-    s
-f_if_kill(FmSetup s) =>
-    if not na(s.if_list)
-        for f in s.if_list
-            if not f.dead and (f.bull ? close < f.inv : close > f.inv)
-                f.dead := true
-    s
-if if_on and fm_in_win and barstate.isconfirmed
-    // 1) iFVG di bar ini: gap berlawanan yang di-close tembus (candle sempat di level itu); yang paling jauh searah
-    IfGap hb = na
-    IfGap hs = na
-    if if_gaps.size() > 0
-        for k = if_gaps.size() - 1 to 0
-            IfGap g = if_gaps.get(k)
-            if bar_index - g.c3 > if_lb
-                if_gaps.remove(k)
-            else if not g.bull and close > g.top and low <= g.top
-                if na(hb) or g.top > hb.top
-                    hb := g
-                if_gaps.remove(k)
-            else if g.bull and close < g.bot and high >= g.bot
-                if na(hs) or g.bot < hs.bot
-                    hs := g
-                if_gaps.remove(k)
-    // 2) invalidasi iFVG yang tersimpan
-    if fmset.has_live_bullish
-        f_if_kill(fmset.live_bullish)
-    if fmset.has_live_bearish
-        f_if_kill(fmset.live_bearish)
-    for h in fmset.setups
-        f_if_kill(h)
-    // 3) iFVG baru ke setup live yang sedang di C3
-    if not na(hb) and fmset.has_live_bullish
-        f_if_add(fmset.live_bullish, hb, true)
-    if not na(hs) and fmset.has_live_bearish
-        f_if_add(fmset.live_bearish, hs, false)
-    // 4) FVG baru di bar ini (tanpa jeda sesi), ukuran >= Size x ATR, + VIB yang menempel
-    bool if_cont = time - time[1] <= tf_sec * 1500 and time[1] - time[2] <= tf_sec * 1500
-    float if_min = if_size_in == 'Strong' ? 0.6 * if_atr : if_size_in == 'Medium' ? 0.4 * if_atr : 0.0
-    if if_cont and low > high[2] and low - high[2] >= if_min
-        float t = low
-        float b = high[2]
-        if if_vib
-            if math.min(open[1], close[1]) > math.max(open[2], close[2])
-                b := math.min(b, math.max(open[2], close[2]))
-            if math.min(open, close) > math.max(open[1], close[1])
-                t := math.max(t, math.min(open, close))
-        if_gaps.push(IfGap.new(true, t, b, bar_index - 2, bar_index))
-    if if_cont and high < low[2] and low[2] - high >= if_min
-        float t = low[2]
-        float b = high
-        if if_vib
-            if math.max(open[1], close[1]) < math.min(open[2], close[2])
-                t := math.max(t, math.min(open[2], close[2]))
-            if math.max(open, close) < math.min(open[1], close[1])
-                b := math.min(b, math.max(open, close))
-        if_gaps.push(IfGap.new(false, t, b, bar_index - 2, bar_index))
-    while if_gaps.size() > 40
-        if_gaps.shift()
 
 //==============================================================================
 // SMT (FM) — simbol manual, data pembanding, tracker HTF1, pengecekan C1-C2 / C2-C3
@@ -2056,19 +1950,6 @@ f_draw_sl_pt() =>  // titik SL = extreme C2 (protected swing) dari setup valid d
                     bin.bin_ln.push(line.new(x1 = sl.extreme_bar_idx, y1 = sl.c2_extreme, x2 = x2, y2 = sl.c2_extreme, xloc = xloc.bar_index, color = stop_col, style = line.style_dotted, width = 1))
                     bin.bin_lbl.push(label.new(x = x2, y = sl.c2_extreme, text = 'SL', xloc = xloc.bar_index, style = label.style_label_left, color = color.new(color.white, 100), textcolor = stop_col, size = size.tiny, text_font_family = global_font_family))
     0
-f_draw_ifvg() =>  // iFVG C3: garis level gap + zona close -> invalidasi
-    if if_on
-        for sl in f_fm_slots()
-            if sl.is_post_c2 and not sl.is_invalid and not sl.is_void and na(sl.c2_brk_idx) and not na(sl.if_list)
-                for f in sl.if_list
-                    if not f.dead and f.x1 >= bar_index - 4900
-                        color c = f.bull ? if_bull_col : if_bear_col
-                        int x2 = na(sl.c4_end_x) ? bar_index + 5 : sl.c4_end_x
-                        bin.bin_ln.push(line.new(x1 = f.x1, y1 = f.lvl, x2 = f.xc, y2 = f.lvl, xloc = xloc.bar_index, color = c, style = line.style_solid, width = 3))
-                        if x2 > f.xc
-                            bin.bin_box.push(box.new(left = f.xc, top = math.max(f.cls, f.inv), right = x2, bottom = math.min(f.cls, f.inv), xloc = xloc.bar_index, border_color = color.new(c, 100), border_width = 0, bgcolor = color.new(c, 85)))
-                            bin.bin_ln.push(line.new(x1 = f.xc, y1 = f.cls, x2 = x2, y2 = f.cls, xloc = xloc.bar_index, color = color.new(c, 40), style = line.style_solid, width = 2))
-    0
 f_c2_mark(FmSetup sl) =>  // ⁺ = C2 close searah setup dan melewati open C1 (² dan ˢ dihapus)
     bool strong = sl.is_post_c2 and not na(sl.c2_close) and not na(sl.c2_open) and not na(sl.c1_open) and (sl.is_bullish ? sl.c2_close > sl.c2_open and sl.c2_close > sl.c1_open : sl.c2_close < sl.c2_open and sl.c2_close < sl.c1_open)  // C2⁺: body C2 searah setup dan close melewati open C1
     strong ? '⁺' : ''
@@ -2467,7 +2348,6 @@ if barstate.islast
     f_fm_draw_tspot()  // [FM] T-Spot C3 / C4 (chart)
     f_fm_draw_labels()  // [FM] Label C1-C4 (chart)
     f_draw_sl_pt()  // titik SL
-    f_draw_ifvg()  // iFVG C3
     f_fm_draw_eq()  // [FM] Previous EQ (chart)
     f_draw_smt()  // SMT (chart)
     float shared_htf_label_top = na

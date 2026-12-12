@@ -4,6 +4,7 @@ Urutan: terbaru di atas. Huruf setelah nomor versi = urutan revisi (a, b, c ... 
 
 === Mark IV, Mark III, Mark II bj-bp ===
 [Mark IV bu] Checklist: baris kedua = jenis C2 (C2+ / biasa, arah, hitam / biru).
+[Mark IV cf] iFVG C3 (IV ce) dihapus: replay iFVG belum memberi edge yang konsisten. Kode = IV cd.
 [Mark IV ce] iFVG C3 gaya Ninetrades9 (opsi, default off): iFVG searah setup di C3 setelah C2 close (FVG + VIB, ukuran x ATR, close body, lookback 15, jeda 5, maks 3); garis level gap + zona close -> invalidasi, hilang saat invalid.
 [Mark IV cd] FTD dihapus dari Bias Engine (Exp? tetap).
 [Mark IV cc] -1D yang disapu lalu gagal di-close-i (Rev / Range): warna sendiri, merah = high disapu, biru = low disapu.
