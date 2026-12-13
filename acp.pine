@@ -143,7 +143,7 @@ b1_ln_col = input.color(#7e57c2, 'Lines', inline = 'b1', group = gH3)
 b1_lb_col = input.color(#7e57c2, 'Labels', inline = 'b1', group = gH3)
 b1_rdn_col = input.color(#F23645, 'Swept, close back: high', inline = 'b1r', group = gH3, tooltip = 'Warna garis dan label -1D bila level itu disapu kemarin tetapi kemarin gagal close melewatinya (Rev / Range): high yang disapu (bearish) dan low yang disapu (bullish). Exp memakai warna Lines / Labels di atas.')
 b1_rup_col = input.color(#2962ff, 'low', inline = 'b1r', group = gH3)
-kl_show = input.bool(true, 'Key Levels', inline = 'kl', group = gH3, tooltip = 'Mark IV cr. High tertinggi dan low terendah dari semua candle di panel HTF tertinggi yang tampil (HTF2 bila tampil dan lebih tinggi dari HTF1, selain itu HTF1), termasuk candle berjalan: garis selalu di high / low terbaru range itu. Contoh chart 15m, HTF2 Daily, 4 candle -> range 4 hari (ERL / DOL). Garis solid dari bar high / low sampai 10 bar setelah bar terakhir, nama di kanan (KL + timeframe), Width dari grup LIQUIDITY.')
+kl_show = input.bool(true, 'Key Levels', inline = 'kl', group = gH3, tooltip = 'Mark IV cr. High tertinggi dan low terendah dari semua candle di panel HTF tertinggi yang tampil (HTF2 bila tampil dan lebih tinggi dari HTF1, selain itu HTF1), termasuk candle berjalan: garis selalu di high / low terbaru range itu. Contoh chart 15m, HTF2 Daily, 4 candle -> range 4 hari (ERL / DOL). Garis solid dari bar high / low sampai 10 bar setelah bar terakhir, nama di kanan (KL + timeframe), Width dari grup LIQUIDITY. KL dari candle tertutup yang ditembus ditandai seperti Session Levels tersapu (berhenti di bar penyapu, gaya Swept Lines, nama di awal garis), satu per sisi, sampai hari itu selesai (18:00 NY).')
 kl_ln_col = input.color(#ff9800, 'Lines', inline = 'kl', group = gH3)
 kl_lb_col = input.color(#ff9800, 'Labels', inline = 'kl', group = gH3)
 
@@ -2436,13 +2436,49 @@ f_draw_h3() =>
                 bin.bin_ln.push(line.new(x1 = b1_x, y1 = b1_px, x2 = x2, y2 = b1_px, xloc = xloc.bar_index, color = b1_rev ? (b1_up ? b1_rdn_col : b1_rup_col) : b1_ln_col, style = line.style_solid, width = sl_width))
                 bin.bin_lbl.push(label.new(x = swept ? b1_x : x2, y = b1_px, text = nm1, xloc = xloc.bar_index, style = swept ? (b1_up ? label.style_label_down : label.style_label_up) : label.style_label_left, color = color.new(color.white, 100), textcolor = b1_rev ? (b1_up ? b1_rdn_col : b1_rup_col) : b1_lb_col, size = size.tiny, text_font_family = global_font_family))
     0
+// Key Levels tersapu: KL dari candle tertutup yang ditembus (satu per sisi, yang terbaru)
+var float kls_h_px = na
+var int kls_h_x1 = na
+var int kls_h_x2 = na
+var float kls_l_px = na
+var int kls_l_x1 = na
+var int kls_l_x2 = na
+f_kl_src() =>
+    int s1 = f_htf_seconds(actual_tf_1)
+    int s2 = f_htf_seconds(actual_tf_2)
+    bool use2 = htf2_cfg.show and not na(s2) and (not htf1_cfg.show or na(s1) or s2 > s1)
+    bool use1 = not use2 and htf1_cfg.show and not na(s1)
+    [use2, use1]
+if kl_show
+    [ku2, ku1] = f_kl_src()
+    if ku2 or ku1
+        array<UDT_HTF_Candle> kcs = ku2 ? htf_2_candles : htf_1_candles
+        int kn = kcs.size()
+        if kn > 1
+            float khh = na
+            int khx = na
+            float kll = na
+            int klx = na
+            for i = 1 to kn - 1
+                UDT_HTF_Candle c = kcs.get(i)
+                if na(khh) or c.h > khh
+                    khh := c.h
+                    khx := c.h_idx
+                if na(kll) or c.l < kll
+                    kll := c.l
+                    klx := c.l_idx
+            if not na(khh) and high > khh and (na(kls_h_px) or kls_h_px != khh)
+                kls_h_px := khh
+                kls_h_x1 := khx
+                kls_h_x2 := bar_index
+            if not na(kll) and low < kll and (na(kls_l_px) or kls_l_px != kll)
+                kls_l_px := kll
+                kls_l_x1 := klx
+                kls_l_x2 := bar_index
 // Key Levels: high / low candle tertutup panel HTF tertinggi yang tampil
 f_draw_key_levels() =>
     if kl_show
-        int s1 = f_htf_seconds(actual_tf_1)
-        int s2 = f_htf_seconds(actual_tf_2)
-        bool use2 = htf2_cfg.show and not na(s2) and (not htf1_cfg.show or na(s1) or s2 > s1)
-        bool use1 = not use2 and htf1_cfg.show and not na(s1)
+        [use2, use1] = f_kl_src()
         if use1 or use2
             array<UDT_HTF_Candle> cs = use2 ? htf_2_candles : htf_1_candles
             string tfl = f_htf_label(use2 ? actual_tf_2 : actual_tf_1, false)
@@ -2471,6 +2507,16 @@ f_draw_key_levels() =>
                         if x2 > x1
                             bin.bin_ln.push(line.new(x1 = x1, y1 = y, x2 = x2, y2 = y, xloc = xloc.bar_index, color = kl_ln_col, style = line.style_solid, width = sl_width))
                             bin.bin_lbl.push(label.new(x = swept ? x1 : x2, y = y, text = 'KL ' + tfl, xloc = xloc.bar_index, style = swept ? (up ? label.style_label_down : label.style_label_up) : label.style_label_left, color = color.new(color.white, 100), textcolor = kl_lb_col, size = size.tiny, text_font_family = global_font_family))
+                // KL tersapu hari ini (hari 18:00 NY dari DO, selain itu hari chart)
+                int d0 = op_on and not na(do_x) ? do_x : vl_day0
+                for k = 0 to 1
+                    bool up = k == 0
+                    float py = up ? kls_h_px : kls_l_px
+                    int sx1 = up ? kls_h_x1 : kls_l_x1
+                    int sx2 = up ? kls_h_x2 : kls_l_x2
+                    if not na(py) and not na(sx1) and not na(sx2) and sx2 > sx1 and sx1 >= back and (na(d0) or sx2 >= d0)
+                        bin.bin_ln.push(line.new(x1 = sx1, y1 = py, x2 = sx2, y2 = py, xloc = xloc.bar_index, color = kl_ln_col, style = sl_sw_st, width = sl_width))
+                        bin.bin_lbl.push(label.new(x = sx1, y = py, text = 'KL ' + tfl, xloc = xloc.bar_index, style = up ? label.style_label_down : label.style_label_up, color = color.new(color.white, 100), textcolor = kl_lb_col, size = size.tiny, text_font_family = global_font_family))
     0
 //==============================================================================
 // [FM] AKHIR MESIN CISD
