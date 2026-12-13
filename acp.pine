@@ -1615,7 +1615,12 @@ if smt_on and fm_in_win
     if fm_new_htf and smt_roll_bar != bar_index
         smt_roll_bar := bar_index
         if hc_show
-            f_hc_close(hc_hist, hc_marks, hc_cur_o, smt_tc, smt_t1, smt_t2, na, na)
+            int hc_chi = na  // bar high / low candle HTF1 yang baru tutup (untuk garis SS di chart)
+            int hc_cli = na
+            if fmset.candles.size() > 1 and fmset.candles.get(1).o_idx == hc_cur_o
+                hc_chi := fmset.candles.get(1).h_idx
+                hc_cli := fmset.candles.get(1).l_idx
+            f_hc_close(hc_hist, hc_marks, hc_cur_o, smt_tc, smt_t1, smt_t2, hc_chi, hc_cli)
         f_sfp_close(hc_cur_o)
         hp_prev_o := hc_cur_o
         hc_cur_o := bar_index
@@ -2047,6 +2052,13 @@ f_draw_c2fvg() =>
 f_sl_ln(int x1, float y, int x2, string nm) =>  // garis SL solid + label
     bin.bin_ln.push(line.new(x1 = x1, y1 = y, x2 = x2, y2 = y, xloc = xloc.bar_index, color = stop_col, style = line.style_solid, width = 1))
     bin.bin_lbl.push(label.new(x = x2, y = y, text = nm, xloc = xloc.bar_index, style = label.style_label_left, color = color.new(color.white, 100), textcolor = stop_col, size = size.tiny, text_font_family = global_font_family))
+f_draw_ss_chart() =>  // Strength Switch di chart
+    if ss_show and smt_on and smt_chart and hc_show
+        for mk in hc_marks
+            if mk.ss and not na(mk.x1) and not na(mk.x2) and mk.x2 > mk.x1 and mk.x1 >= bar_index - 4900
+                bin.bin_ln.push(line.new(x1 = mk.x1, y1 = mk.y1, x2 = mk.x2, y2 = mk.y2, xloc = xloc.bar_index, color = smt_pane_color_input, style = line.style_dotted, width = smt_line_width_input))
+                bin.bin_lbl.push(label.new(x = int(math.round((mk.x1 + mk.x2) / 2.0)), y = (mk.y1 + mk.y2) / 2.0, text = 'SS', xloc = xloc.bar_index, style = mk.bear ? label.style_label_down : label.style_label_up, color = color.new(color.white, 100), textcolor = smt_pane_color_input, size = f_smt_size(), text_font_family = global_font_family))
+    0
 f_draw_sl_pt() =>  // SL C2 = extreme C2, SL C3 = swing pullback C3, dari setup valid di slot Display Cap
     if stop_show and cisd_show and fm_valid
         for sl in f_fm_slots()
@@ -2540,6 +2552,7 @@ if barstate.islast
     f_draw_sl_pt()  // titik SL
     f_fm_draw_eq()  // [FM] Previous EQ (chart)
     f_draw_smt()  // SMT (chart)
+    f_draw_ss_chart()  // SS di chart
     float shared_htf_label_top = na
     float shared_htf_label_bottom = na
     offset = htf_sweeps_offset
