@@ -4,6 +4,7 @@ Urutan: terbaru di atas. Huruf setelah nomor versi = urutan revisi (a, b, c ... 
 
 === Mark IV, Mark III, Mark II bj-bp ===
 [Mark IV bu] Checklist: baris kedua = jenis C2 (C2+ / biasa, arah, hitam / biru).
+[Mark IV cv] Lebih ringan: hanya 5000 bar terakhir yang dihitung (calc_bars_count; 5m sekitar 17 hari).
 [Mark IV cu] Lebih ringan: C2 FVG hanya mengecek gap yang masih aktif; SMT Fill hanya dievaluasi bila gap chart masih terbuka. Tampilan tidak berubah.
 [Mark IV ct] Strength Switch juga di chart: garis Candle SMT HTF1 yang membawa SS (wick ke wick), dotted warna SMT panel, label SS.
 [Mark IV cs] Key Levels: KL dari candle tertutup yang ditembus ditandai seperti Session Levels tersapu (berhenti di bar penyapu, gaya Swept), sampai hari itu selesai; KL terbaru tetap digambar.

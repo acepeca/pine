@@ -3,7 +3,7 @@
 // acp. = Fractal Model (TTrades / Gareth / Macrocircle) + HTF panes.
 
 //@version=6
-indicator("acp.", overlay=true, max_lines_count=500, max_labels_count=500, max_boxes_count=500, max_bars_back=5000)
+indicator("acp.", overlay=true, max_lines_count=500, max_labels_count=500, max_boxes_count=500, max_bars_back=5000, calc_bars_count=5000)  // hanya 5000 bar terakhir dihitung
 import Gregorius_XV/GXVUtils/10 as QTU
 
 //==============================================================================
