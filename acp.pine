@@ -1974,6 +1974,13 @@ f_draw_htf1_open() =>
 // Garis SMT (chart): setup dengan slot Display Cap, bukan xC2
 f_smt_size() =>
     smt_label_size_input == 'Tiny' ? size.tiny : smt_label_size_input == 'Normal' ? size.normal : smt_label_size_input == 'Large' ? size.large : size.small
+f_smt_short(string nm) =>  // label = pembanding saja (seperti Ben): XAGUSD -> XAG, XAUEUR -> EUR, XAUGBP -> GBP
+    string base = str.substring(syminfo.ticker, 0, math.min(3, str.length(syminfo.ticker)))
+    array<string> out = array.new<string>()
+    for t in str.split(nm, '/')
+        if str.length(t) > 0
+            out.push(str.length(t) >= 6 and str.startswith(t, base) ? str.substring(t, 3, 6) : str.substring(t, 0, math.min(3, str.length(t))))
+    out.size() > 0 ? out.join('/') : 'SMT'
 f_smt_mark(int x1, float y1, int x2, float y2, string nm, bool bull, bool pane = false, bool live = false) =>
     color smc = pane ? smt_pane_color_input : smt_color_input
     string sst = live ? 'Dashed' : pane ? smt_line_style_input : 'Dotted'  // Live = putus-putus; Confirmed di chart = dotted
@@ -1981,7 +1988,7 @@ f_smt_mark(int x1, float y1, int x2, float y2, string nm, bool bull, bool pane =
     if not na(x1) and not na(x2) and not na(y1) and not na(y2)
         bin.bin_ln.push(line.new(x1 = x1, y1 = y1, x2 = x2, y2 = y2, xloc = xloc.bar_index, color = smc, style = line_st, width = smt_line_width_input))
         if pane ? smt_lbl_pane : smt_lbl_chart
-            bin.bin_lbl.push(label.new(x = int(math.round((x1 + x2) / 2)), y = (y1 + y2) / 2.0, text = 'SMT', xloc = xloc.bar_index, style = bull ? label.style_label_up : label.style_label_down, color = color.new(color.white, 100), textcolor = smc, size = f_smt_size(), text_font_family = global_font_family))
+            bin.bin_lbl.push(label.new(x = int(math.round((x1 + x2) / 2)), y = (y1 + y2) / 2.0, text = f_smt_short(nm), xloc = xloc.bar_index, style = bull ? label.style_label_up : label.style_label_down, color = color.new(color.white, 100), textcolor = smc, size = f_smt_size(), text_font_family = global_font_family))
     0
 // SMT C1 -> C2 berjalan: setup live selama C2 berjalan (swing relevan valid, divergensi saat ini)
 f_smt_live() =>
