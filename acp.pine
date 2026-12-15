@@ -1184,24 +1184,43 @@ type CfGap
     int dx = na              // bar invalidasi (close melewati ipx)
 var array<CfGap> cf_gaps = array.new<CfGap>()
 bool cf_on = cf_show and cisd_show and fm_valid
+var array<CfGap> cf_act = array.new<CfGap>()  // gap yang masih bisa berubah (belum inversi <= 300 bar, atau inversi menunggu dx); gap selesai tidak dicek lagi
 if cf_on and fm_in_win and barstate.isconfirmed
-    for g in cf_gaps
-        if na(g.inv) and bar_index - g.x3 <= 300 and (g.bull ? close < g.bot : close > g.top)
-            g.inv := bar_index
-            g.icl := close
-            float px = g.bull ? high : low
-            for m = 0 to math.min(bar_index - g.x1, 300)
-                px := g.bull ? math.max(px, high[m]) : math.min(px, low[m])
-            g.ipx := px
-        else if not na(g.inv) and na(g.dx) and bar_index > g.inv and bar_index - g.inv <= 300 and (g.bull ? close > g.ipx : close < g.ipx)
-            g.dx := bar_index
+    int cf_n = cf_act.size()
+    if cf_n > 0
+        for i = cf_n - 1 to 0
+            CfGap g = cf_act.get(i)
+            bool done = false
+            if na(g.inv)
+                if bar_index - g.x3 > 300
+                    done := true
+                else if g.bull ? close < g.bot : close > g.top
+                    g.inv := bar_index
+                    g.icl := close
+                    float px = g.bull ? high : low
+                    for m = 0 to math.min(bar_index - g.x1, 300)
+                        px := g.bull ? math.max(px, high[m]) : math.min(px, low[m])
+                    g.ipx := px
+            else if bar_index - g.inv > 300
+                done := true
+            else if bar_index > g.inv and (g.bull ? close > g.ipx : close < g.ipx)
+                g.dx := bar_index
+                done := true
+            if done
+                cf_act.remove(i)
     if bar_index >= 2 and time - time[2] <= (2 * tf_sec + 3600) * 1000  // tanpa jeda sesi panjang
         if low > high[2]
-            cf_gaps.push(CfGap.new(true, low, high[2], bar_index - 2, bar_index))
+            CfGap ng = CfGap.new(true, low, high[2], bar_index - 2, bar_index)
+            cf_gaps.push(ng)
+            cf_act.push(ng)
         if high < low[2]
-            cf_gaps.push(CfGap.new(false, low[2], high, bar_index - 2, bar_index))
+            CfGap ng = CfGap.new(false, low[2], high, bar_index - 2, bar_index)
+            cf_gaps.push(ng)
+            cf_act.push(ng)
     while cf_gaps.size() > 300
         cf_gaps.shift()
+    while cf_act.size() > 300
+        cf_act.shift()
 
 if fm_ic_show and cisd_show and fm_valid and fm_in_win and barstate.isconfirmed
     if fmset.has_live_bearish
@@ -1636,12 +1655,14 @@ if smt_on and fm_in_win
     if fmset.has_live_bullish and not fmset.live_bullish.is_invalid
         f_smt_apply(fmset.live_bullish)
     if sf_on and barstate.isconfirmed  // SMT Fill per bar (timeframe chart)
-        f_lt_touch(0, high, low)
-        f_lt_touch(1, smt_s1_h, smt_s1_l)
-        if smt_sym2_enable_input
-            f_lt_touch(2, smt_s2_h, smt_s2_l)
-        f_sf_extend(sf_live, high, low, bar_index)
-        f_sf_eval()
+        if (not na(lt_top.get(0)) and not lt_res.get(0)) or (not na(lt_top.get(1)) and not lt_res.get(1))  // hanya bila gap chart masih terbuka
+            f_lt_touch(0, high, low)
+            f_lt_touch(1, smt_s1_h, smt_s1_l)
+            if smt_sym2_enable_input
+                f_lt_touch(2, smt_s2_h, smt_s2_l)
+            f_sf_eval()
+        if not na(sf_live.get(0)) or not na(sf_live.get(1))
+            f_sf_extend(sf_live, high, low, bar_index)
         f_lt_roll(0, high, low, high[2], low[2])
         f_lt_roll(1, smt_s1_h, smt_s1_l, smt_s1_h[2], smt_s1_l[2])
         if smt_sym2_enable_input
